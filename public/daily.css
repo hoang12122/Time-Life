@@ -15,3 +15,9 @@ summary{cursor:pointer;font-weight:700;font-size:18px;margin-bottom:14px}.steps{
 .bridgeWarn{background:#fff0dc;border-radius:12px;padding:12px;margin:12px 0;color:#793f12}.bridgeWarn p{margin:6px 0}
 .bridgeHandoff{background:#f3f7f5;border-radius:12px;padding:12px;margin:10px 0}.bridgeNote{font-size:.92em}.bridgeDay{margin:12px 0;padding:8px;border-radius:10px;background:#f7faf8}.bridgeRow{display:grid;grid-template-columns:100px 1fr;gap:8px;padding:7px 2px;border-bottom:1px solid #dce8e1;font-size:.92em;overflow-wrap:anywhere}.bridgeRow.company{color:#24527b;font-weight:600}.bridgeRow.clash{color:#953b27;background:#ffebe4}
 @media(max-width:540px){.bridgeNow{grid-template-columns:1fr}.bridgeRow{grid-template-columns:88px minmax(0,1fr)}}
+/* Standalone mobile surfaces retain safe areas and readable touch targets. */
+header{padding-top:env(safe-area-inset-top,0px)}
+main{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+#installDialog{width:min(92vw,500px);max-height:85dvh;padding:0}
+.installCard{padding:20px}.installCard h2{margin:0}.installCard details{border-top:1px solid #dce8e1;padding:12px 0}.installCard summary{cursor:pointer;font-weight:600}.installCard li{margin:6px 0}.installCard #installNative{min-height:44px;width:100%;margin:8px 0}
+@media(max-width:640px){#installApp,#installClose{min-height:40px}.installCard{padding:16px}}

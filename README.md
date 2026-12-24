@@ -1,4 +1,4 @@
-# Nhịp ngày V7.5.0 · Time-Life
+# Nhịp ngày V7.5.1 · Time-Life
 
 > Good for you, Manage time, Good for live
 
@@ -95,3 +95,7 @@ Vào Doanh nghiệp → Thử giao việc mẫu → Ngày làm việc. Chọn va
 ## V7.5.0 · Life & Work Transition
 
 Hôm nay hiển thị nhịp hiện tại, khung riêng tiếp theo, chuẩn bị ca, nghỉ giữa ca và khép lại công việc. Lịch 7 ngày giữ mẫu, thêm bảng đối chiếu riêng. Trợ lý phiên học kiểm tra ca thực theo ngày (kể cả ca đêm và OT đã chủ động bắt đầu); không tự thay đổi cam kết riêng. Trạng thái khép ca lưu riêng trên thiết bị, không gửi doanh nghiệp. Khi dữ liệu ca không tải được, không xác nhận phiên học mới.
+
+## V7.5.1 – Mobile installation
+
+Mở Preview tại https://nhip-ngay-pms-7427-mobile-v751.vercel.app/ trên Android Chrome hoặc iOS Safari và chọn Cài ứng dụng. Bộ companion native Android/iOS và hướng dẫn build/ký/cài thử nằm trong [mobile/README.md](mobile/README.md). Bản iOS cần Xcode và Team ký, bản Android thử nghiệm không phải bản Play Store. Cùng backend web; hẹn giờ native không tự đồng bộ.

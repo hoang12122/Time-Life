@@ -9,3 +9,12 @@ public/providers.js
 *.csv
 *.pdf
 .DS_Store
+mobile/android/build/
+mobile/ios/build/
+mobile/ios/*.xcodeproj/
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+*.ipa
+*.apk

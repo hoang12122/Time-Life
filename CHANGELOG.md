@@ -2,6 +2,14 @@
 
 Mỗi bản phát hành có nhánh riêng. Nhật ký ghi theo nhóm tính năng mới, cải tiến, sửa lỗi, kiểm thử và giới hạn còn lại. Ngày theo giờ Việt Nam.
 
+## [7.5.1] — 2026-12-24 · Mobile installation
+
+- Bổ sung nút Cài ứng dụng, hướng dẫn theo Android/iOS/iPadOS/PC, dùng lời mời cài đặt gốc của trình duyệt khi khả dụng; không nhầm PWA với APK/IPA.
+- Manifest có id/scope, tiếng Việt, biểu tượng maskable, Apple touch icon, vùng an toàn màn hình và cache giao diện mới; API vẫn không lưu trong service worker.
+- Android companion API 23–35: mở web HTTPS qua trình duyệt/Custom Tab, hẹn giờ tập trung offline 25/50 phút, thông báo kết thúc cục bộ tùy quyền. APK thử nghiệm đã được biên dịch, căn chỉnh và kiểm tra chữ ký. Không chứa khóa ký chính thức, chưa test thiết bị thật.
+- iOS/iPadOS companion SwiftUI iOS 16+, hẹn giờ và UserNotifications; XcodeGen + workflow compile không ký. Cần Mac và Team Apple để cài thiết bị/TestFlight. Không có IPA đã ký; chưa kiểm thử trên iOS thật.
+- Đây là companion native và PWA toàn chức năng, không phải bản viết lại toàn bộ web bằng native. Dữ liệu hẹn giờ native chỉ ở máy. Không đồng bộ nền; không thay đổi OAuth, Excel gốc, main hoặc production.
+
 ## [7.5.0] — 2026-12-24 · Life & Work Transition
 
 - Màn hình Hôm nay hiển thị nhịp cá nhân, chuẩn bị ca, công việc, nghỉ giữa ca và giai đoạn chuyển về thời gian cá nhân; cho phép tự khép ca và mở lại đề xuất. Không tự gửi báo cáo, đổi trạng thái nhiệm vụ hay đồng ý OT.

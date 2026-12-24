@@ -1,0 +1,9 @@
+<resources>
+ <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+  <item name="android:fontFamily">sans</item><item name="android:colorAccent">#124b49</item>
+  <item name="android:statusBarColor">#f5f7f6</item><item name="android:windowLightStatusBar">true</item>
+  <item name="android:navigationBarColor">#f5f7f6</item><item name="android:windowLightNavigationBar">true</item>
+  <item name="android:windowBackground">#f5f7f6</item>
+ </style>
+ <string name="site_url">https://nhip-ngay-pms-7427-mobile-v751.vercel.app/</string>
+</resources>
