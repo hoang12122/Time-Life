@@ -1,3 +1,4 @@
+const prefix=process.env.VERCEL_ENV==='preview'?'preview-v7/':''
 const second=require('../lib/second.cjs')
 const {randomBytes,createHash,scryptSync,timingSafeEqual}=require('node:crypto')
 const id=()=>randomBytes(16).toString('hex'),hash=x=>createHash('sha256').update(x).digest('hex'),fail=(message='Không thể thực hiện yêu cầu này.')=>{throw Object.assign(Error(message),{safe:true})}
@@ -6,7 +7,7 @@ module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store')
  if(req.method!=='POST'||req.headers.origin!=='https://'+req.headers.host||!req.headers['content-type']?.startsWith('application/json'))return res.status(403).end()
  try{
- const {put,get}=await import('@vercel/blob'),key='community/v1.json',b=req.body,a=b.action,now=Date.now(),day=Math.floor((now+25200000)/86400000),week=Math.floor((day+3)/7)
+ const {put,get}=await import('@vercel/blob'),key=prefix+'community/v1.json',b=req.body,a=b.action,now=Date.now(),day=Math.floor((now+25200000)/86400000),week=Math.floor((day+3)/7)
  const old=await get(key,{access:'private',useCache:false})
  const db=old?await new Response(old.stream).json():{users:[],sessions:[],posts:[],pairs:[],groups:[],messages:[]}
  const users=db.users,find=x=>users.find(u=>u.id===x),session=hash(req.cookies?.nh || 'none')

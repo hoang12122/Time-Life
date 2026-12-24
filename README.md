@@ -1,4 +1,4 @@
-# Nhịp ngày V6.1.0 · Time-Life
+# Nhịp ngày V7.0.0 · Time-Life
 
 > Good for you, Manage time, Good for live
 
@@ -60,3 +60,22 @@ Không đưa file bảng tính cá nhân, token, OTP secret, file .env hay dữ 
 ## Kiểm thử
 
 npm test chạy kiểm thử ngày/kỳ, tỷ lệ báo cáo, xuất dữ liệu, phân quyền và luồng giao việc, API Blob/PostgreSQL giả lập, xác thực MFA và cộng đồng. Vercel chạy lại các kiểm thử trước khi build.
+
+## V7.0.0 · Trợ lý, mục tiêu, OKR và đồng bộ
+
+### Cách trải nghiệm
+1. **Cá nhân → Trợ lý** (hoặc Hôm nay → Trợ lý): xem nhiệm vụ đến hạn, phiên tiếp theo, mục tiêu và việc doanh nghiệp. Chọn ngày ưu tiên nghỉ hoặc chiến lược theo hạn/cân bằng. Trợ lý dựa trên quy tắc, không gọi mô hình AI.
+2. **Kế hoạch**: tạo gợi ý tuần hoặc 14 ngày với lịch cá nhân. Bảng tính chỉ dùng tuần đang mở; không đổi lịch, ép bù thể thao hay ghi đè giờ ngủ. Mỗi đề xuất cần xác nhận.
+3. **Mục tiêu**: tạo mục tiêu định lượng, cập nhật kết quả, lưu trữ/mở lại. Thành tích được tính từ checklist nghỉ ngơi, các phiên cá nhân đã ghi nhận trong tuần và mục tiêu đã đạt. Không chia sẻ với tổ chức.
+4. **Doanh nghiệp → OKR**: người quản lý giao mục tiêu cho bản thân hoặc cấp dưới; mỗi mục tiêu có tối đa 3 KR trên giao diện (API hỗ trợ tối đa 5). Người chịu trách nhiệm cập nhật số liệu và ghi chú; người giao kết thúc mục tiêu. Tiến độ là trung bình tỷ lệ hoàn thành KR tăng dần, giới hạn 100%; giữ lịch sử và xuất CSV. Không tự nghiệm thu nhiệm vụ.
+5. **Thông báo**: danh sách nhiệm vụ, mục tiêu, phiên sắp tới và việc thuộc quyền xử lý. Đọc/chưa đọc, hoãn 1 giờ, nhắc phiên trước 15/30/60 phút, tắt nhắc. Nhắc nhẹ trong ứng dụng khi mở trang, không phải web push hoặc nhắc nền.
+6. **Lưu trữ → Quản lý đồng bộ**: đăng nhập Nhịp ngày, bật đồng bộ có xác nhận. Mỗi thiết bị kiểm tra định kỳ 45 giây khi đang mở ứng dụng và không nhập liệu. Trên thiết bị mới, nếu hai bản khác nhau, chọn giữ bản máy chủ hoặc bản cục bộ; có bản dự phòng cục bộ của bản bị thay thế. Với dữ liệu V6.1 trên trình duyệt, chọn sao chép lịch mẫu cũ chỉ khi dữ liệu thuộc về bạn.
+
+### Phạm vi đồng bộ và quyền riêng tư
+- Đồng bộ lịch cá nhân không kết nối bảng tính, checklist, nhiệm vụ, môn học, phiên tập trung của lịch cá nhân, mục tiêu và tùy chọn trợ lý theo tài khoản. Không tự chuyển dữ liệu khách vào tài khoản, không tải nội dung bảng tính, OAuth token hoặc dữ liệu doanh nghiệp vào kho cá nhân.
+- Đồng hồ đang chạy, lịch phiên tập trung gắn bảng tính và dấu đã đọc/hoãn thông báo không đồng bộ. Google Sheets/Excel vẫn cần OAuth, quyền truy cập đúng và giữ nguyên mẫu V2.0. Chưa triển khai push nền OS, tích hợp AI/LLM, số liệu OKR giảm dần, trọng số KR hay phê duyệt OKR riêng.
+- API xác thực cookie HttpOnly, tự xác định user ID từ phiên, khóa phiên bản khi ghi; dữ liệu cá nhân tối đa 450 KB mỗi tài khoản. Dùng Blob riêng tư hoặc PostgreSQL tùy cấu hình, không tự di chuyển dữ liệu cũ. OKR thêm trường tùy chọn vào tổ chức cũ; không đổi bảng tính.
+- Môi trường Vercel preview V7 dùng tiền tố kho `preview-v7/` khi `VERCEL_ENV=preview`, để tài khoản, dữ liệu tổ chức và dữ liệu cá nhân thử nghiệm tách riêng production. Tạo tài khoản thử riêng trên preview; không dùng tài liệu/công việc thật. Không thay đổi cấu hình datastore production. Kiểm tra biến môi trường hệ thống trước khi đưa vào sử dụng thật.
+
+### Kiểm thử V7
+`test-life.cjs` kiểm thử snapshot, dữ liệu sai, xung đột, nhắc việc, thành tích, OKR và quyền; `test-shell.cjs` kiểm thử luồng render/navigation và đồng bộ bằng DOM/API mô phỏng; `test-api.cjs` kiểm thử server với Blob/PostgreSQL giả lập, phân lập tài khoản và phiên bản. Các bài kiểm thử cũ vẫn chạy khi build. Kiểm thử UI trình duyệt thật/multi-device thật, OAuth và Neon live cần tài khoản và môi trường được cấp quyền.

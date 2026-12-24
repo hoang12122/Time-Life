@@ -2,6 +2,29 @@
 
 Mỗi bản phát hành có nhánh riêng. Nhật ký ghi theo nhóm tính năng mới, cải tiến, sửa lỗi, kiểm thử và giới hạn còn lại. Ngày theo giờ Việt Nam.
 
+## [7.0.0] — 2026-12-24
+
+Nhánh: `release/v7.0.0` · Phát triển từ `release/v6.1.0`, không cập nhật main.
+
+### Bổ sung
+- Trợ lý cá nhân/doanh nghiệp theo quy tắc, tổng hợp nhiệm vụ, phiên tập trung, mục tiêu và việc ưu tiên; bảo vệ ngày nghỉ do người dùng chọn; chọn chiến lược hạn gần hoặc cân bằng mức quan trọng; đề xuất 14 ngày đối với lịch cá nhân.
+- Mục tiêu cá nhân định lượng, cập nhật số thực tế, lưu trữ/mở lại, huy hiệu tiến độ dựa trên dữ liệu thực hiện được ghi nhận.
+- OKR doanh nghiệp: giao mục tiêu theo phân cấp, các KR đo được, cập nhật/ghi chú, kết thúc mục tiêu, lịch sử, xuất CSV; kiểm tra quyền phía máy chủ, không trộn mục tiêu cá nhân.
+- Đồng bộ dữ liệu lịch cá nhân, checklist, nhiệm vụ, môn học, phiên cá nhân, mục tiêu và tùy chọn trợ lý qua API riêng theo tài khoản. Bật có xác nhận, tự kiểm tra 45 giây khi mở app và không nhập liệu; CAS chống ghi đè, xử lý xung đột có lựa chọn và giữ một bản dự phòng.
+- Thông báo trong app: nhiệm vụ/ mục tiêu đến hạn hoặc quá hạn, phiên tập trung sắp tới, việc doanh nghiệp cần xử lý theo quyền; có đọc, hoãn 1 giờ, tắt nhắc và chọn 15/30/60 phút trước phiên.
+
+### Sửa lỗi và cải tiến sau V6.1.0
+- Khi bỏ một gợi ý, cộng lại phần phút chưa được phân bổ; hỗ trợ xem lại phạm vi 14 ngày, kiểm tra ngày ưu tiên nghỉ trước xác nhận và bắt đầu.
+- Dữ liệu lịch mẫu V6 dùng chung trên thiết bị được tách theo tài khoản, giữ bản cũ để người dùng chủ động sao chép. Không trộn lịch khách, tài khoản khác và dữ liệu công ty.
+- Bảo vệ truy cập checklist ngoài vùng dữ liệu, xác thực tên/hạn/thời lượng nhiệm vụ, cập nhật mục tiêu không ghi đè dữ liệu mới từ tab khác.
+- Cache PWA cập nhật, thêm điều hướng trợ lý, mục tiêu, thông báo, OKR, đồng bộ; giữ form lịch 7 ngày và các nút báo cáo.
+- Preview V7 dùng namespace dữ liệu riêng khi Vercel đặt môi trường preview. Không đổi production, không di chuyển Neon hoặc Blob hiện tại.
+
+### Kiểm thử và giới hạn
+- Kiểm thử core, render/UI bằng mô phỏng DOM, API Blob/PostgreSQL giả lập, phân quyền OKR, xung đột và dự phòng đồng bộ; chạy lại bộ kiểm thử V6.
+- Chưa có lỗi cụ thể do người dùng báo; các lỗi trên là lỗi tìm được trong rà soát kỹ thuật. Chưa kiểm thử trực tiếp hai thiết bị thật, OAuth/Neon live, thông báo nền hoặc kiểm thử hình ảnh trên Android/iOS.
+- Đồng bộ không bao gồm bảng tính/phiên của bảng tính, đồng hồ đang chạy, dấu đã đọc/hoãn. Trợ lý theo quy tắc, chưa dùng AI/LLM; không tự điều chỉnh lịch doanh nghiệp hoặc giao việc.
+
 ## [6.1.0] — 2026-12-24
 
 Nhánh: `release/v6.1.0` · Phát triển từ V6.0.1.

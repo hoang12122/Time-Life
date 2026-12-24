@@ -20,6 +20,7 @@ function makeSample(){
  let t=add(3,'Tổng hợp hình ảnh hiện trường',0,1,mid)
  go(4,'take',{target:t});go(4,'submit',{target:t,note:'Đã tổng hợp danh sách và hình ảnh theo từng vị trí.'})
  t=add(2,'Lập dự trù vật tư',-1,0);go(3,'take',{target:t});go(3,'update',{target:t,percent:60,note:'Đang đối chiếu số lượng.'})
+ go(2,'okrCreate',{title:'Nâng chất lượng kiểm tra thiết bị',to:'demo3',due:fmt(today+14),results:[{title:'Biên bản kiểm tra được hoàn thiện',unit:'biên bản',target:10},{title:'Hồ sơ ảnh đã rà soát',unit:'hồ sơ',target:8}]});
  sandboxOrg=o;staffId='demo3';preview=true;sampleView()
 }
 function sampleView(){org=W.scope(sandboxOrg,staffId);orgList=[]}
@@ -38,10 +39,10 @@ async function openWork(){
  }
  render()
 }
-const tabsWork=['Việc của tôi','Theo dõi','Chờ tôi duyệt','Thành viên','Báo cáo']
+const tabsWork=['Việc của tôi','Theo dõi','Chờ tôi duyệt','Thành viên','OKR','Báo cáo']
 const orgTools=()=>preview?wb('Thoát bản mẫu','exit'):social.me?wb('Tạo tổ chức','create')+wb('Nhập mã mời','join'):''
 function workHome(){
- if(!org)return '<section class="bizHome"><div><small>NHỊP NGÀY &nbsp; / &nbsp; V6.1.0</small><h1>Doanh nghiệp</h1><p>Giao việc theo cấp, theo dõi tiến độ từng nhánh và nghiệm thu kết quả.</p><div class="line">'+(social.me?orgTools():btn('Đăng nhập để bắt đầu','t6','primary'))+wb('Thử giao việc mẫu →','sample')+'</div></div><div class="orgDemo">'+['Giám đốc','Trưởng phòng','Tổ trưởng','Nhân viên'].map((x,i)=>'<div style="margin-left:'+i*8+'%">'+x+'<small>'+['Giao nhiệm vụ','Chia việc','Kiểm tra kết quả','Thực hiện'][i]+'</small></div>').join('')+'</div></section><div class="grid"><div class="card"><h2>Quản lý</h2>Tạo tổ chức, mời thành viên bằng tên đăng nhập và chọn quản lý trực tiếp.</div><div class="card"><h2>Thành viên</h2>Nhập mã được cấp, nhận việc và trình kết quả. Lịch cá nhân vẫn được giữ riêng.</div></div>'
+ if(!org)return '<section class="bizHome"><div><small>NHỊP NGÀY &nbsp; / &nbsp; V7.0.0</small><h1>Doanh nghiệp</h1><p>Giao việc theo cấp, theo dõi tiến độ từng nhánh và nghiệm thu kết quả.</p><div class="line">'+(social.me?orgTools():btn('Đăng nhập để bắt đầu','t6','primary'))+wb('Thử giao việc mẫu →','sample')+'</div></div><div class="orgDemo">'+['Giám đốc','Trưởng phòng','Tổ trưởng','Nhân viên'].map((x,i)=>'<div style="margin-left:'+i*8+'%">'+x+'<small>'+['Giao nhiệm vụ','Chia việc','Kiểm tra kết quả','Thực hiện'][i]+'</small></div>').join('')+'</div></section><div class="grid"><div class="card"><h2>Quản lý</h2>Tạo tổ chức, mời thành viên bằng tên đăng nhập và chọn quản lý trực tiếp.</div><div class="card"><h2>Thành viên</h2>Nhập mã được cấp, nhận việc và trình kết quả. Lịch cá nhân vẫn được giữ riêng.</div></div>'
  const m=currentMember(),ts=org.tasks,waiting=ts.filter(t=>t.state===2&&t.from===staffId)
  let h='<div class="line"><div><h1>'+esc(org.name)+'</h1><small>'+esc(m.name)+' · '+roleNames[m.role]+' · '+esc(m.unit)+'</small></div><div class="line">'+(preview?'<label>Vai trò mẫu <select id="roleDemo">'+opts(peopleOpts(sandboxOrg.members),staffId)+'</select></label>':orgList.length>1?'<select aria-label="Chuyển tổ chức" id="switchOrg">'+opts(orgList.map(o=>[o.id,o.name]),org.id)+'</select>':'')+wb('Làm mới','refresh')+(branch().length?wb('＋ Giao việc','assign','','primary'):m.role===0&&!preview?wb('Mời thành viên','invite','','primary'):'')+'</div></div>'
  h+='<div class="stats">'+[['Đang mở',ts.filter(t=>t.state<4).length],['Quá hạn',ts.filter(late).length],['Chờ tôi duyệt',waiting.length],['Đã nghiệm thu',ts.filter(t=>t.state===4).length]].map(([k,v],i)=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>'
@@ -52,6 +53,7 @@ function workHome(){
  if(t)h+=detail(t)
  else if(workPage==='Thành viên')h+=directory()
  else if(workPage==='Báo cáo')h+=report()
+ else if(workPage==='OKR')h+=okrView()
  else h+='<div class="card"><div class="line"><input type="search" id="findWork" placeholder="Tìm mã, tên việc, người nhận…" aria-label="Tìm việc" value="'+esc(workSearch)+'"><select id="workFilter" aria-label="Trạng thái">'+opts([['all','Tất cả trạng thái'],['late','Quá hạn'],...workLabels.map((s,i)=>[i,s])],workFilter)+'</select></div><div id="workList">'+workList()+'</div></div>'
  return h+'<div class="line orgTools">'+orgTools()+'</div>'
 }
@@ -146,7 +148,7 @@ document.addEventListener('input',e=>{if(e.target.id==='findWork'){workSearch=e.
 function spaces(){
  const main=tab===7?7:tab===6?6:tab===4||school&&tab===3?4:0
  $('#spaces').innerHTML=[[0,'Cá nhân'],[4,'Học tập'],[6,'Cộng đồng'],[7,'Doanh nghiệp']].map(([i,n])=>btn(n,'t'+i,i===main?'active':'')).join('')
- const menu=main===0?[[0,'Hôm nay'],[1,'Lịch 7 ngày'],[2,'Checklist'],[3,'Nhiệm vụ'],[5,'Lưu trữ'],[8,'Báo cáo'],[9,'Kế hoạch']]:main===4?[[4,'Môn học'],[3,'Bài tập & Tự học'],[1,'Lịch 7 ngày'],[9,'Kế hoạch']]:[]
+ const menu=main===0?[[0,'Hôm nay'],[1,'Lịch 7 ngày'],[2,'Checklist'],[3,'Nhiệm vụ'],[5,'Lưu trữ'],[8,'Báo cáo'],[9,'Kế hoạch'],[10,'Mục tiêu'],[12,'Trợ lý']]:main===4?[[4,'Môn học'],[3,'Bài tập & Tự học'],[1,'Lịch 7 ngày'],[9,'Kế hoạch'],[10,'Mục tiêu']]:[]
  $('main>nav').innerHTML=menu.map(([i,n])=>btn(n,'t'+i,tab===i?'active':'')).join('')
 }
 

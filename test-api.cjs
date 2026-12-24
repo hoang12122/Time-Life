@@ -5,10 +5,12 @@ if(process.argv.includes('--postgres')){
  const {PGlite}=require('@electric-sql/pglite')
  db=new PGlite()
 }else delete process.env.NH_DATABASE_URL
+const prefix=process.env.VERCEL_ENV==='preview'?'preview-v7/':''
 const ids=['admin','manager','staff','guest']
 const account={users:ids.map(id=>({id,name:id,handle:id})),sessions:ids.map(uid=>({uid,h:createHash('sha256').update(uid).digest('hex'),until:Date.now()+90000}))}
 let state=null,rev=0
-const store={get:async path=>path.startsWith('community/')?{stream:JSON.stringify(account)}:state?{stream:state,blob:{etag:rev}}:null,put:async(path,data,opts)=>{if(state)assert.equal(opts.ifMatch,rev);assert.equal(opts.access,'private');rev++;state=data}}
+const blobs=new Map()
+const store={get:async path=>path===prefix+'community/v1.json'?{stream:JSON.stringify(account)}:blobs.get(path)||null,put:async(path,data,opts)=>{const prior=blobs.get(path);if(prior)assert.equal(opts.ifMatch,prior.blob.etag);assert.equal(opts.access,'private');rev++;blobs.set(path,{stream:data,blob:{etag:rev}});if(path.startsWith(prefix+'business/'))state=data}}
 const mod={}
 new Function('module','require','store',fs.readFileSync('./api/work.js','utf8').replace("await import('@vercel/blob')","store"))(mod,n=>n==='pg'?{Pool:class{async query(q,args){const r=await db.query(q,args);return {...r,rowCount:r.affectedRows}}}}:n.startsWith('../')?require(n.slice(1)):require(n),store)
 let org='',version=0
@@ -21,6 +23,16 @@ async function run(user,action,b={},expected=200){
 }
 ;(async()=>{
  await run('expired','create',{name:'test'},401)
+ const p={sample:{logs:{},subjects:['A'],tasks:[],off:{}},plans:[],goals:[],prefs:{quiet:false,rest:{},rank:'deadline'}}
+ assert.equal((await run('admin','personalRead')).revision,0)
+ assert.equal((await run('admin','personalSave',{revision:0,data:p})).revision,1)
+ assert.equal((await run('guest','personalRead',{uid:'admin'})).data,null)
+ assert.equal((await run('guest','personalSave',{uid:'admin',revision:0,data:{...p,sample:{...p.sample,subjects:['B']}}})).revision,1)
+ assert.equal((await run('admin','personalRead')).data.sample.subjects[0],'A')
+ await run('admin','personalSave',{revision:0,data:p},409)
+ await run('admin','personalSave',{revision:1,data:{...p,goals:[{title:'invalid'}]}},400)
+ assert.equal((await run('admin','personalRead')).revision,1)
+ await run('expired','personalRead',{},401)
  const start=await run('admin','create',{name:'test'})
  await run('guest','read',{},403)
  for(const [handle,role,boss] of [['manager',2,'admin'],['staff',4,'manager']]){
@@ -39,5 +51,11 @@ async function run(user,action,b={},expected=200){
  await run('guest','approve',{target},400)
  await run('manager','approve',{target})
  assert.equal((await run('admin','read')).current.tasks[0].percent,100)
- if(db)await db.close();console.log('PASS workspace API, membership, one-use invitations, isolation',db?'Postgres':'Blob')
+ const okr=(await run('manager','okrCreate',{title:'OKR',to:'staff',due:'2027-07-10',results:[{title:'Files',target:5,unit:'files'}]})).current.okrs[0]
+ await run('guest','okrUpdate',{target:okr.id,result:okr.results[0].id,current:3,note:'test'},400)
+ await run('staff','okrUpdate',{target:okr.id,result:okr.results[0].id,current:3,note:'test'})
+ assert.equal((await run('manager','read')).current.okrs[0].results[0].current,3)
+ await run('manager','okrClose',{target:okr.id,note:'review'})
+ assert((await run('admin','read')).current.okrs[0].closed)
+ assert([...blobs.keys()].every(k=>k.startsWith(prefix)));if(db)await db.close();console.log('PASS workspace API, membership, OKR, private personal sync, conflicts, isolation',db?'Postgres':'Blob')
 })()

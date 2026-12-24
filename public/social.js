@@ -12,7 +12,7 @@ async function api(action,data={}){
  const result=await r.json().catch(()=>({error:'Máy chủ chưa phản hồi.'}))
  if(result.error)throw Error(result.error);if(result.needCode){askCode();return 'needCode'}
  const prev=social.me?.id;social=result
- if(prev!==social.me?.id){storageMode=social.me?.provider||'Microsoft';room='';query='';page='Bảng tin';if(prev){file=null;gt='';auth=null;sessionStorage.clear();location.replace('/')}}
+ if(prev!==social.me?.id){lifeAccount();storageMode=social.me?.provider||'Microsoft';room='';query='';page='Bảng tin';if(prev){file=null;gt='';auth=null;sessionStorage.clear();location.replace('/')}}
  $('#account').textContent=social.me?'@'+who().handle:'Đăng nhập'
 }
 function community(){

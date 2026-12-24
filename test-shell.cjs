@@ -1,0 +1,47 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),{randomUUID}=require('node:crypto')
+const store=new Map(),localStorage=new Proxy({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)},{get:(o,k)=>k in o?o[k]:store.get(k),set:(o,k,v)=>{store.set(k,String(v));return true}})
+const elements=new Map(),el=k=>{if(!elements.has(k))elements.set(k,{innerHTML:'',textContent:'',hidden:false,style:{},dataset:{},isConnected:true,querySelector:()=>null,addEventListener(){},setAttribute(){}});return elements.get(k)}
+const handlers={},document={querySelector:el,addEventListener:(n,f)=>(handlers[n]??=[]).push(f),body:el('body'),activeElement:el('body'),hidden:false}
+const remote=new Map(),context=vm.createContext({console,document,localStorage,sessionStorage:localStorage,location:{origin:'https://mock'},navigator:{},Date,TextEncoder,crypto:{randomUUID},structuredClone,AbortSignal,confirm:()=>true,matchMedia:()=>({matches:true}),setInterval:()=>0,clearInterval(){},setTimeout:()=>0,clearTimeout(){},addEventListener(){},fetch:async(url,opts)=>{
+ const b=JSON.parse(opts.body)
+ if(url==='/api/community')return {ok:true,json:async()=>({me:null})}
+ if(url==='/api/work'){
+  const uid=vm.runInContext('lifeUid()',context),p=remote.get(uid)||{revision:0,data:null}
+  if(b.action==='agenda')return {ok:true,json:async()=>({uid,items:[]})}
+  if(b.action==='personalRead')return {ok:true,json:async()=>({uid,...p})}
+  if(b.action==='personalSave'){
+   if(p.revision!==b.revision)return {ok:false,json:async()=>({error:'conflict'})}
+   const saved={revision:p.revision+1,data:b.data};remote.set(uid,saved);return {ok:true,json:async()=>({uid,...saved})}
+  }
+ }
+ throw Error('Unexpected request '+url)
+}})
+context.window=context
+const run=code=>vm.runInContext(code,context),wait=()=>new Promise(r=>setImmediate(r))
+;(async()=>{
+ const html=fs.readFileSync('public/index.html','utf8')
+ for(const [,name] of html.matchAll(/<script src="\/([^"]+)"/g)){if(['login.js','providers.js'].includes(name))continue;run(fs.readFileSync('public/'+name,'utf8'))}
+ await wait()
+ assert.match(el('#body').innerHTML,/Lịch trong ngày/)
+ await run("act('t10')");assert.match(el('#body').innerHTML,/Mục tiêu cá nhân/)
+ await run("act('t11')");assert.match(el('#body').innerHTML,/Thông báo/)
+ await run("act('t12')");assert.match(el('#body').innerHTML,/Trợ lý lập lịch/)
+ await run("act('t13')");assert.match(el('#body').innerHTML,/Đăng nhập để đồng bộ/)
+ run("demo.tasks.push(['Guest only',today,30,types[0],'',false,5,5]);save();social.me={id:'acct'};lifeAccount()")
+ assert.equal(run('demo.tasks.length'),0)
+ run("demo.tasks.push(['Account only',today+10,60,types[0],'',false,5,5]);save();lifeSet('sync',{enabled:true,base:null})")
+ await run("lifeSync('',true)");assert.equal(remote.get('acct').data.sample.tasks[0][0],'Account only')
+ // A concurrent local and remote edit must not silently overwrite either.
+ run("demo.tasks.push(['Local edit',today+1,30,types[0],'',false,3,3]);save()")
+ const p=remote.get('acct');p.revision++;p.data.sample.subjects=['Remote edit']
+ await run("lifeSync('',true)");assert.equal(run('lifeConflict'),true)
+ assert.equal(remote.get('acct').data.sample.subjects[0],'Remote edit')
+ assert.equal(run('demo.tasks.length'),2)
+ await run("lifeSync('download',true)");assert.equal(run('demo.subjects[0]'),'Remote edit');assert.equal(run("lifeJSON('backup',null,Boolean).sample.tasks.length"),2)
+ await run("act('t9')");assert.match(el('#body').innerHTML,/Gợi ý 14 ngày/)
+ run("makeSample();tab=7;workPage='OKR';selectedWork='';render()")
+ assert.match(el('#body').innerHTML,/Nâng chất lượng kiểm tra thiết bị/)
+ assert.match(el('#body').innerHTML,/Cập nhật/)
+ run("social.me=null;lifeAccount()");assert.equal(run('demo.tasks[0][0]'),'Guest only')
+ console.log('PASS UI shell: navigation, account isolation, sync upload/download/conflict backup, 14-day planner, OKR demo')
+})().catch(e=>{console.error(e);process.exit(1)})

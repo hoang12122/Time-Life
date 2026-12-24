@@ -47,6 +47,7 @@ async function refreshGuide(){
  }
  }catch{if(seq===guideSeq){el._items=[];guideLast='';draw(bar(guideButton('show','Chưa tải được việc · Thử lại')))};return}
  if(seq!==guideSeq||id!==guideUser()||!el.isConnected||document.hidden)return
+ lifeCacheAgenda(items)
  const hide=guideButton('hide',auto?'Ẩn hôm nay':'Thu gọn')
  if(!items.length){el._items=[];guideLast='';draw(bar('Chưa có việc cần xử lý. '+hide));return}
  const queue=guideQueue?'<div class="guideQueue"><p><small>Thứ tự gợi ý dựa trên ưu tiên, mức quan trọng, hạn và việc cần bổ sung. Bạn có thể chọn việc khác.</small></p>'+items.slice(0,10).map((x,i)=>'<button type="button" data-guide="pick:'+i+'"><span><b>'+esc(x.title)+'</b><small>'+esc(x.name)+' · '+W.levels[x.priority]+' · '+W.weights[x.importance]+'</small></span><small>'+localDay(x.due)+'</small></button>').join('')+(items.length>10?'<small>Hiện 10 việc đầu; dùng Việc khác để xem thêm.</small>':'')+'</div>':''

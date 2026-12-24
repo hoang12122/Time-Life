@@ -1,4 +1,5 @@
-const flow=require('../public/workflow.js'),{createHash,randomBytes}=require('node:crypto')
+const Life=require('../public/life-core.js'),flow=require('../public/workflow.js'),{createHash,randomBytes}=require('node:crypto')
+const prefix=process.env.VERCEL_ENV==='preview'?'preview-v7/':''
 const hash=x=>createHash('sha256').update(x).digest('hex')
 let pool
 async function documents(blob,key){
@@ -29,13 +30,23 @@ module.exports=async(req,res)=>{
  if(!req.cookies?.nh)return denied()
  try{
  const blob=await import('@vercel/blob')
- const account=await blob.get('community/v1.json',{access:'private',useCache:false})
+ const account=await blob.get(prefix+'community/v1.json',{access:'private',useCache:false})
  if(!account)return denied()
  const {sessions,users}=await new Response(account.stream).json()
  const user=users.find(u=>u.id===sessions.find(x=>x.h===hash(req.cookies.nh)&&x.until>Date.now())?.uid)
  if(!user)return denied()
  const {id,name,handle}=user, u={id,name,handle},b=req.body
- const {orgs,save}=await documents(blob,'business/workspaces-v5.json')
+ if(['personalRead','personalSave'].includes(b.action)){
+  const {orgs:personal,save}=await documents(blob,prefix+'personal/v7/'+hash(id)+'.json')
+  const current=personal[0]||{revision:0,data:null,updated:null}
+  if(b.action==='personalRead')return res.json({uid:id,...current})
+  if(!Number.isSafeInteger(b.revision)||b.revision!==current.revision)return res.status(409).json({error:'Có bản dữ liệu mới trên thiết bị khác. Hãy đồng bộ lại.'})
+  let data
+  try{data=Life.snapshot(b.data);if(Buffer.byteLength(JSON.stringify(data))>450000)throw Error('Dữ liệu vượt giới hạn đồng bộ.')}catch(e){return res.status(400).json({error:e.message})}
+  const record={revision:current.revision+1,data,updated:Date.now()}
+  personal[0]=record;await save();return res.json({uid:id,...record})
+ }
+ const {orgs,save}=await documents(blob,prefix+'business/workspaces-v5.json')
  const list=()=>orgs.filter(o=>o.members.some(m=>m.id===id&&m.active))
  if(b.action==='agenda')return res.json({uid:id,items:list().flatMap(x=>flow.agenda(x,id)).sort(flow.rank(new Date(Date.now()+25200000).toISOString().slice(0,10)))})
  let o=list().find(o=>o.id===b.org),ticket

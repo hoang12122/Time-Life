@@ -34,9 +34,13 @@ const Planner=(()=>{
   const reserved=same.filter(x=>x.state==='planned'&&(x.day>nowDay||x.day===nowDay&&x.start+30>nowMinute)).reduce((n,x)=>n+x.effort,0)
   return Math.max(0,Math.ceil(t.minutes)-Math.max(done,t.actual||0)-reserved)
  }
- function generate({tasks,slots,entries,cap,nowDay,nowMinute}){
+ function rank(task,nowDay){
+  const left=task.due?task.due-nowDay:Infinity
+  return (left<0?60:left===0?50:left===1?35:left<=3?20:left<=7?8:0)+task.priority*10+task.goal*5
+ }
+ function generate({tasks,slots,entries,cap,nowDay,nowMinute,rankMode='deadline'}){
   const active=entries.filter(validEntry),queue=tasks.filter(t=>t.key&&t.title&&Number.isFinite(t.minutes)&&t.minutes>0&&!t.done).map(t=>({...t,left:remaining(t,active,nowDay,nowMinute)}))
-   .sort((a,b)=>(a.due||Infinity)-(b.due||Infinity)||b.priority-a.priority||b.goal-a.goal||a.key.localeCompare(b.key))
+    .sort((a,b)=>(rankMode==='balanced'?rank(b,nowDay)-rank(a,nowDay):0)||(a.due||Infinity)-(b.due||Infinity)||b.priority-a.priority||b.goal-a.goal||a.key.localeCompare(b.key))
   const proposed=[]
   for(const slot of slots.slice().sort((a,b)=>a.day-b.day||a.start-b.start)){
    const task=queue.find(t=>t.left>0)
@@ -45,8 +49,8 @@ const Planner=(()=>{
    const effort=Math.min(30,task.left);task.left-=effort
    proposed.push({...slot,key:task.key,title:task.title,effort,state:'planned',due:task.due,id:slot.day+'-'+slot.start+'-'+task.key})
   }
-  return {proposed,remaining:queue.filter(t=>t.left>0).map(t=>({title:t.title,minutes:t.left}))}
+  return {proposed,remaining:queue.filter(t=>t.left>0).map(t=>({key:t.key,title:t.title,minutes:t.left}))}
  }
- return {restore,cloudSlots,sampleSlots,canUse,remaining,generate}
+ return {restore,cloudSlots,sampleSlots,canUse,remaining,rank,generate}
 })()
 if(typeof module!=='undefined')module.exports=Planner

@@ -1,4 +1,4 @@
-let planWeek=null,planScope='',planTasks=[],planSlots=[],planDraft=[],planRemaining=[],planCap=60,planUseOff=false,planReady=false
+let planWeek=null,planScope='',planTasks=[],planSlots=[],planDraft=[],planRemaining=[],planCap=60,planUseOff=false,planReady=false,planSpan=1
 const planKey=()=>JSON.stringify(['nh-plan-v1',social.me?.id||'guest',file?(file.google?'google':'microsoft'):'local',file?.id||''])
 const planEntries=()=>Planner.restore(localStorage.getItem(planKey()))
 const planSave=entries=>localStorage.setItem(planKey(),JSON.stringify(entries))
@@ -14,7 +14,7 @@ async function loadPlanner(reset=true){
  const scope=planKey(),source=file
  planReady=false
  if(reset||scope!==planScope){planDraft=[];planRemaining=[]}
- if(scope!==planScope){planWeek=mon(num(businessDay()));planUseOff=false;planCap=60}
+ if(scope!==planScope){planWeek=mon(num(businessDay()));planUseOff=false;planCap=60;planSpan=1}
  let slots=[],list=[],w=planWeek||mon(num(businessDay()))
  if(source){
   const before=await read(cfg,'C7:C9');w=Number(before[0][0])
@@ -36,29 +36,29 @@ async function loadPlanner(reset=true){
   const after=await read(cfg,'C7:C9')
   if(JSON.stringify(before)!==JSON.stringify(after))throw Error('Tuần hoặc chế độ lịch đã thay đổi. Hãy tải lại kế hoạch.')
  }else{
-  slots=Planner.sampleSlots(w,demo.off,planUseOff)
+  slots=Planner.sampleSlots(w,demo.off,planUseOff);if(planSpan===2)slots.push(...Planner.sampleSlots(w+7,demo.off,planUseOff))
   list=demo.tasks.map((r,i)=>r[3]===types[1]?null:planTask('local:'+i,r[0],r[1],r[2],r[6],r[7],!!r[5]))
  }
  if(scope!==planKey()||tab!==9)throw Error('Nguồn lịch đã thay đổi. Hãy mở lại kế hoạch.')
- planWeek=w;planScope=scope;planSlots=slots;planTasks=list.filter(Boolean);planReady=true
+ planWeek=w;planScope=scope;planSlots=slots.filter(x=>!lifePrefs().rest[x.day]);planTasks=list.filter(Boolean);planReady=true
 }
 function planConflict(e){return !planSlots.some(x=>x.day===e.day&&x.start===e.start)||!planTasks.some(t=>t.key===e.key&&!t.done)}
 function planToday(){
- return '<section class="card planEntry"><div class="line"><div><h2>Kế hoạch tập trung</h2><small>Xếp bài tập và tự học vào khung trống, có thời gian nghỉ.</small></div>'+btn('Mở kế hoạch','t9','primary')+'</div></section>'
+ return '<section class="card planEntry"><div class="line"><div><h2>Kế hoạch tập trung</h2><small>Xếp bài tập và tự học vào khung trống, có thời gian nghỉ.</small></div><div class="line">'+btn('Trợ lý','t12')+btn('Mở kế hoạch','t9','primary')+'</div>'+'</div></section>'
 }
 function planView(){
  if(!planReady||planKey()!==planScope)return '<h1>Kế hoạch tập trung</h1><p>Chưa tải được nguồn lịch.</p>'+planBtn('Tải lại','reload','primary')
- const now=planNow(),entries=planEntries(),current=entries.filter(e=>e.day>=planWeek&&e.day<planWeek+7).sort((a,b)=>a.day-b.day||a.start-b.start)
+ const now=planNow(),entries=planEntries(),current=entries.filter(e=>e.day>=planWeek&&e.day<planWeek+7*planSpan).sort((a,b)=>a.day-b.day||a.start-b.start)
  const pending=entries.filter(e=>e.state==='planned'&&(e.day<now.nowDay||e.day===now.nowDay&&e.start+30<=now.nowMinute)&&!current.includes(e))
  const row=(e,i,draft=false,old=false)=>{
   const past=e.day<now.nowDay||e.day===now.nowDay&&e.start+30<=now.nowMinute,conflict=!old&&e.state!=='done'&&planConflict(e)
   return '<div class="row planRow"><div><small>'+date(e.day)+' · '+planTime(e.start)+'–'+planTime(e.start+30)+'</small><b>'+esc(e.title)+'</b><small>'+e.effort+' phút'+(e.due?' · Hạn '+date(e.due):'')+(e.due&&e.day>e.due?' · Sau hạn':'')+'</small></div><div class="planActions">'+(draft?planBtn('Xác nhận','accept:'+i,'primary')+planBtn('Bỏ qua','skip:'+i):e.state==='done'?'<span class="planTag">Đã thực hiện</span>'+planBtn('Mở lại','reopen:'+encodeURIComponent(e.id)):'<span class="planTag'+(conflict||past?' late':'')+'">'+(conflict?'Cần kiểm tra lại lịch':past?'Chưa đánh dấu':'Đã xác nhận')+'</span>'+(!conflict&& !old&&!past&&e.day===now.nowDay&&e.start<=now.nowMinute?planBtn('Tập trung','start:'+encodeURIComponent(e.id),'primary'):'')+(past||e.day===now.nowDay&&e.start<=now.nowMinute?planBtn('Đã thực hiện','done:'+encodeURIComponent(e.id)):'')+planBtn('Bỏ lịch','remove:'+encodeURIComponent(e.id)))+'</div></div>'
  }
- return '<div class="line"><h1>Kế hoạch tập trung</h1>'+btn('Về hôm nay','t0')+'</div><section class="card"><div class="line">'+(!file?planBtn('‹ Tuần trước','prev'):'')+'<b>'+date(planWeek)+' – '+date(planWeek+6)+'</b>'+(!file?planBtn('Tuần sau ›','next'):planBtn('Tải lại lịch','reload'))+'</div><small>'+(file?'Theo tuần và chế độ lịch đang mở trong bảng tính; đổi tuần ở lịch 7 ngày. Dựa trên số phút còn lại và cảnh báo nghỉ trong bảng tính.':'Lịch mẫu trên thiết bị này.')+'</small><div class="grid"><label>Thời lượng tối đa mỗi ngày<select id="planCap">'+[30,60,90].map(n=>'<option value="'+n+'" '+(n===planCap?'selected':'')+'>'+n+' phút</option>').join('')+'</select></label>'+(!file?'<label>Ngày nghỉ học<select id="planOff"><option value="0">Giữ thời gian nghỉ</option><option value="1" '+(planUseOff?'selected':'')+'>Cho phép tự học 19:00–20:30</option></select></label>':'')+'</div><p>Chỉ dùng giờ tự học, bài tập hoặc ô trống; mỗi phiên tối đa 30 phút, nghỉ ít nhất 30 phút giữa các phiên. Không dùng giờ ngủ, công việc, thể thao hay giờ nghỉ.</p><div class="line">'+planBtn('Tạo gợi ý','generate','primary')+btn('Thêm nhiệm vụ','add')+'</div><small>'+planTasks.filter(t=>!t.done).length+' nhiệm vụ có thể lập lịch · Xếp theo hạn, mức quan trọng rồi mục tiêu.</small></section>'+
+ return '<div class="line"><h1>Kế hoạch tập trung</h1>'+btn('Về hôm nay','t0')+'</div><section class="card"><div class="line">'+(!file?planBtn('‹ Tuần trước','prev'):'')+'<b>'+date(planWeek)+' – '+date(planWeek+7*planSpan-1)+'</b>'+(!file?planBtn('Tuần sau ›','next'):planBtn('Tải lại lịch','reload'))+'</div><small>'+(file?'Theo tuần và chế độ lịch đang mở trong bảng tính; đổi tuần ở lịch 7 ngày. Dựa trên số phút còn lại và cảnh báo nghỉ trong bảng tính.':'Lịch mẫu trên thiết bị này.')+'</small><div class="grid"><label>Thời lượng tối đa mỗi ngày<select id="planCap">'+[30,60,90].map(n=>'<option value="'+n+'" '+(n===planCap?'selected':'')+'>'+n+' phút</option>').join('')+'</select></label>'+(!file?'<label>Ngày nghỉ học<select id="planOff"><option value="0">Giữ thời gian nghỉ</option><option value="1" '+(planUseOff?'selected':'')+'>Cho phép tự học 19:00–20:30</option></select></label>':'')+'</div><p>Chỉ dùng giờ tự học, bài tập hoặc ô trống; mỗi phiên tối đa 30 phút, nghỉ ít nhất 30 phút giữa các phiên. Không dùng giờ ngủ, công việc, thể thao hay giờ nghỉ.</p><div class="line">'+planBtn('Tạo gợi ý tuần','generate','primary')+(!file?planBtn('Gợi ý 14 ngày','generate14'):'')+btn('Thêm nhiệm vụ','add')+'</div><small>'+planTasks.filter(t=>!t.done).length+' nhiệm vụ có thể lập lịch · '+(lifePrefs().rank==='balanced'?'Cân bằng hạn và mức quan trọng':'Hạn gần trước')+' · Ngày ưu tiên nghỉ được loại bỏ.</small></section>'+
  '<section class="card"><h2>Gợi ý chờ xác nhận</h2>'+(planDraft.length?planDraft.map((e,i)=>row(e,i,true)).join(''):'<p>Chọn Tạo gợi ý để xem các phiên phù hợp.</p>')+(planRemaining.length?'<details><summary>Chưa đủ thời gian · '+planRemaining.length+' nhiệm vụ</summary>'+planRemaining.map(t=>'<p>'+esc(t.title)+' · còn '+t.minutes+' phút</p>').join('')+'<small>Đổi sang tuần sau hoặc điều chỉnh nhiệm vụ. Không tự tăng giờ học.</small></details>':'')+'</section>'+
  '<section class="card"><div class="line"><h2>Phiên đã xác nhận</h2><b>'+current.filter(e=>e.state==='done').length+'/'+current.length+' đã thực hiện</b></div>'+(current.length?current.map(e=>row(e,entries.indexOf(e))).join(''):'<p>Chưa xác nhận phiên nào trong tuần.</p>')+'</section>'+
  (pending.length?'<section class="card"><h2>Phiên cũ chưa ghi nhận</h2>'+pending.map(e=>row(e,entries.indexOf(e),false,true)).join('')+'</section>':'')+
- '<p class="muted">Kế hoạch và trạng thái phiên lưu trên trình duyệt theo tài khoản và nguồn lịch. Không ghi vào Excel/Google Sheets, không tự hoàn thành nhiệm vụ gốc. Khi đổi lịch, kiểm tra lại các phiên đã xác nhận. Phút đã làm từ bảng tính và phiên cục bộ dùng giá trị lớn hơn để tránh tính hai lần. Xác nhận phiên chỉ dành cho bạn.</p>'
+ '<p class="muted">Kế hoạch và trạng thái phiên lưu theo tài khoản và nguồn lịch; lịch cá nhân có thể đồng bộ khi bạn bật trong Lưu trữ. Phiên của bảng tính vẫn chỉ lưu trên trình duyệt. Không ghi vào Excel/Google Sheets, không tự hoàn thành nhiệm vụ gốc. Khi đổi lịch, kiểm tra lại các phiên đã xác nhận. Phút đã làm từ bảng tính và phiên cục bộ dùng giá trị lớn hơn để tránh tính hai lần. Xác nhận phiên chỉ dành cho bạn.</p>'
 }
 document.addEventListener('change',e=>{
  if(tab!==9||busy||!['planCap','planOff'].includes(e.target.id))return
@@ -70,11 +70,11 @@ document.addEventListener('click',e=>{
  if(!k||tab!==9||busy)return
  run(async()=>{
   const [op,index]=k.split(':')
-  if(op==='prev'||op==='next'){if(file)return;planWeek+=(op==='prev'?-7:7);await loadPlanner();return render()}
+  if(op==='prev'||op==='next'){if(file)return;planSpan=1;planWeek+=(op==='prev'?-7:7);await loadPlanner();return render()}
   if(op==='reload'){return reload()}
   if(!planReady||planScope!==planKey())throw Error('Tải lại kế hoạch trước khi thao tác.')
-  if(op==='generate'){try{await loadPlanner()}catch(err){render();throw err};const r=Planner.generate({tasks:planTasks,slots:planSlots,entries:planEntries(),cap:planCap,...planNow()});planDraft=r.proposed;planRemaining=r.remaining;return render()}
-  if(op==='skip'){planDraft.splice(+index,1);return render()}
+  if(op==='generate'||op==='generate14'){planSpan=op==='generate14'&&!file?2:1;try{await loadPlanner()}catch(err){render();throw err};const r=Planner.generate({tasks:planTasks,slots:planSlots,entries:planEntries(),cap:planCap,rankMode:lifePrefs().rank,...planNow()});planDraft=r.proposed;planRemaining=r.remaining;return render()}
+  if(op==='skip'){const skipped=planDraft.splice(+index,1)[0];if(skipped){const r=planRemaining.find(x=>x.key===skipped.key);if(r)r.minutes+=skipped.effort;else planRemaining.push({key:skipped.key,title:skipped.title,minutes:skipped.effort})}return render()}
   const entries=planEntries()
   if(op==='accept'){
    const candidate=planDraft[+index];if(!candidate)return

@@ -1,8 +1,8 @@
 {
   "private": true,
   "scripts": {
-    "build": "node test-planner.cjs && node test-patch.cjs && node test-reports.cjs && node test-guide.cjs && node test-api.cjs && node test-api.cjs --postgres && node test-work.cjs && node verify.cjs && node integration.cjs && node build-auth.cjs && esbuild login.js --bundle --minify --outfile=public/login.js",
-    "test": "node test-planner.cjs && node test-patch.cjs && node test-reports.cjs && node test-guide.cjs && node test-api.cjs && node test-api.cjs --postgres && node test-work.cjs && node verify.cjs && node integration.cjs"
+    "build": "node test-life.cjs && node test-shell.cjs && node test-planner.cjs && node test-patch.cjs && node test-reports.cjs && node test-guide.cjs && node test-api.cjs && node test-api.cjs --postgres && node test-work.cjs && node verify.cjs && node integration.cjs && node build-auth.cjs && esbuild login.js --bundle --minify --outfile=public/login.js",
+    "test": "node test-life.cjs && node test-shell.cjs && node test-planner.cjs && node test-patch.cjs && node test-reports.cjs && node test-guide.cjs && node test-api.cjs && node test-api.cjs --postgres && node test-work.cjs && node verify.cjs && node integration.cjs"
   },
   "dependencies": {
     "@azure/msal-browser": "^4.26.0",
@@ -16,5 +16,5 @@
     "@electric-sql/pglite": "^0.3.0"
   },
   "name": "nhip-ngay",
-  "version": "6.1.0"
+  "version": "7.0.0"
 }

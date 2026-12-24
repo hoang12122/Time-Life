@@ -22,8 +22,8 @@ function showToast(message,action='',label='Hoàn tác',reward=false){
  toastTimeout=setTimeout(()=>box.hidden=true,5000)
 }
 async function setHabit(index,value,undo=false){
- const prior=log[index],d=day
- if(prior===value)return
+ const prior=log?.[index],d=day
+ if(!log||!Number.isInteger(index)||index<0||index>=8||!states.includes(value)||prior===value)return
  if(file)await write(check,letter(index+3)+(day-46388+6),[[prior]],[[value]])
  log[index]=value
  if(!file){demo.logs[day]=log;save()}
