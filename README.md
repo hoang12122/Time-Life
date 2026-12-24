@@ -1,4 +1,4 @@
-# Nhịp ngày V7.1.0 · Time-Life
+# Nhịp ngày V7.2.0 · Time-Life
 
 > Good for you, Manage time, Good for live
 
@@ -82,3 +82,6 @@ npm test chạy kiểm thử ngày/kỳ, tỷ lệ báo cáo, xuất dữ liệu
 
 ## V7.1.0 · Quản lý dự án
 Vào Doanh nghiệp → Thử giao việc mẫu hoặc đăng nhập. Dự án, Kanban, Phòng ban và Báo cáo định kỳ sử dụng chung luồng giao việc và quyền hiện có. Báo cáo chốt tuần/tháng trước bằng giờ Việt Nam; xuất Excel, CSV phòng ban hoặc in PDF. Chỉ nhắc trong ứng dụng, không gửi tự động. Tỷ lệ đếm việc, không phải tỷ lệ theo khối lượng.
+
+## V7.2.0 · Lịch phối hợp và điều hành
+Xem [hướng dẫn V7.2.0](CHANGELOG.md). Để thử nhanh, chọn Doanh nghiệp → Thử giao việc mẫu. Chuyển vai trò sang Giám đốc để xem Điều hành, sang Nhân viên để thử Lịch 7 ngày → Hiện việc công ty. Các thay đổi trong tổ chức mẫu không ghi vào máy chủ.

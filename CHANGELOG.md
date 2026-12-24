@@ -2,6 +2,16 @@
 
 Mỗi bản phát hành có nhánh riêng. Nhật ký ghi theo nhóm tính năng mới, cải tiến, sửa lỗi, kiểm thử và giới hạn còn lại. Ngày theo giờ Việt Nam.
 
+## [7.2.0] — 2026-12-24
+
+Nhánh `release/v7.2.0` từ V7.1.0. Không cập nhật main hoặc production.
+
+- Cá nhân → Hôm nay hoặc Lịch 7 ngày → Hiện việc công ty. Gợi ý một phiên 30 phút mỗi việc có thể xử lý mỗi tuần. Đối chiếu ca làm, giờ nghỉ, lịch công việc, ngày nghỉ ưu tiên, cảnh báo sức khỏe của mẫu bảng tính và phiên cá nhân. Chỉ giờ đã xác nhận mới được ghi vào lớp hiển thị cục bộ, tách theo tài khoản và nguồn lịch. Không ghi ngược vào bảng tính hay tổ chức. Chọn Cập nhật khi lịch thay đổi.
+- Doanh nghiệp → Gantt. Thêm mốc, đánh dấu hoàn thành, liên kết OKR. Mở thẻ việc do mình giao để đặt ngày bắt đầu, số giờ trực tiếp, một việc tiền nhiệm cùng dự án và OKR. Chặn chu trình, không cho nhận việc trước nghiệm thu tiền nhiệm. OKR vẫn cập nhật KR riêng.
+- Nguồn lực tính giờ còn lại theo tiến độ cho việc trễ hoặc đến hạn trong 7 ngày. Mặc định 40 giờ, thay đổi theo người. Hiện riêng việc thiếu ước tính. Gợi ý hỗ trợ cùng đơn vị dựa trên giờ trống trong phạm vi được xem, chưa xét kỹ năng hay lịch riêng. Người quản lý quyết định phân bổ.
+- Báo cáo định kỳ → chốt → trình theo tuyến quản lý đến quản trị tổ chức. Cho phép trả lại và trình giải thích mới, giữ nguyên số liệu đã chốt. Lịch sử lưu theo từng cấp. Điều hành dành cho quản trị và giám đốc.
+- Kiểm thử logic và mô phỏng giao diện, không thay thế thử nghiệm thiết bị thật. Preview dùng chung vùng preview-v7 với các bản V7.
+
 ## [7.1.0] — 2026-12-24
 
 Nhánh `release/v7.1.0` · Kế thừa V7.0.0, không thay đổi main hoặc production.

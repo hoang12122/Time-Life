@@ -59,14 +59,14 @@ const ProjectCore=(()=>{
    need(p&&!p.closed&&manage(o,p,id,above))
    if(b.action==='projectUpdate'){
     const start=date(b.start),due=date(b.due)
-    need(start<=due&&o.tasks.filter(t=>t.project===p.id).every(t=>t.due>=start&&t.due<=due),'Khoảng thời gian phải bao phủ các hạn công việc đã giao.')
+    need(start<=due&&(p.marks||[]).every(x=>x.due>=start&&x.due<=due)&&o.tasks.filter(t=>t.project===p.id).every(t=>(!t.start||t.start>=start)&&t.due>=start&&t.due<=due),'Khoảng thời gian phải bao phủ các hạn công việc đã giao.')
     Object.assign(p,{title:txt(b.title,120),description:txt(b.description||'',1200,true),start,due})
    }else if(b.action==='projectClose'){
-    need(!o.tasks.some(t=>t.project===p.id&&t.state<4),'Cần xử lý hết các công việc đang mở trước khi đóng dự án.');p.closed=true;p.completed=now
+    need(!(p.marks||[]).some(x=>!x.done),'Còn mốc chưa hoàn thành.');need(!o.tasks.some(t=>t.project===p.id&&t.state<4),'Cần xử lý hết các công việc đang mở trước khi đóng dự án.');p.closed=true;p.completed=now
    }else if(b.action==='projectLink'){
     const t=o.tasks.find(x=>x.id===b.task)
     need(t&&t.from===id&&!t.parent&&!t.project&&t.state<4&&!o.tasks.some(x=>x.parent===t.id)&&within(o,p,t.to,above),'Chỉ gắn việc do bạn giao, chưa có việc con, thuộc nhánh dự án.')
-    validateDue(o,p.id,t.due);t.project=p.id;t.history.push({by:id,at:now,label:'Gắn dự án',note:p.title});t.updated=now
+    need(!t.start||t.start>=p.start,'Ngày bắt đầu nằm ngoài dự án.');validateDue(o,p.id,t.due);t.project=p.id;t.history.push({by:id,at:now,label:'Gắn dự án',note:p.title});t.updated=now
    }else need(false)
   }
   o.audit.push({at:now,by:id,note:({projectCreate:'Tạo dự án',projectUpdate:'Cập nhật dự án',projectClose:'Đóng dự án',projectLink:'Gắn việc vào dự án',reportConfig:'Cấu hình kỳ báo cáo',reportClose:'Chốt báo cáo định kỳ'})[b.action]})

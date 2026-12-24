@@ -39,3 +39,8 @@
 .kanbanTask{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;gap:6px;border:1px solid #d2e0dc;border-radius:10px;background:#fff;color:#203e3b;margin:0 0 9px;padding:12px;white-space:normal;overflow-wrap:anywhere}
 .kanbanTask:hover,.kanbanTask:focus-visible{outline:2px solid #147c70;outline-offset:-2px}.kanbanTask small{font-size:12px}
 .projectCard .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.smTrack{position:relative;height:12px;margin:6px 0 16px;border-radius:5px;background:repeating-linear-gradient(90deg,#edf2f3 0 calc(10% - 1px),#c8d6da calc(10% - 1px) 10%);overflow:hidden}
+.smTrack i{position:absolute;height:100%;min-width:4px;border-radius:4px}
+.smNote{padding:12px;border-left:4px solid #348579;margin:12px 0;background:#ecf5f3;color:#183d36;overflow-wrap:anywhere}
+#mixBody .row{flex-wrap:wrap;overflow-wrap:anywhere}#mixBody .row span{min-width:0;flex:1 1 230px}
+.mixInline{display:block;padding:5px 8px;margin-top:5px;background:#f1faf7;color:#114e47;border-left:3px solid #218977;border-radius:4px;white-space:normal;overflow-wrap:anywhere}

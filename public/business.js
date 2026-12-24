@@ -22,6 +22,10 @@ function makeSample(){
  go(4,'take',{target:t});go(4,'submit',{target:t,note:'Đã tổng hợp danh sách và hình ảnh theo từng vị trí.'})
  t=add(2,'Lập dự trù vật tư',-1,0);go(3,'take',{target:t});go(3,'update',{target:t,percent:60,note:'Đang đối chiếu số lượng.'})
  go(2,'okrCreate',{title:'Nâng chất lượng kiểm tra thiết bị',to:'demo3',due:fmt(today+14),results:[{title:'Biên bản kiểm tra được hoàn thiện',unit:'biên bản',target:10},{title:'Hồ sơ ảnh đã rà soát',unit:'hồ sơ',target:8}]});
+ go(1,'milestone',{target:o.projects[0].id,title:'Kiểm tra hồ sơ',due:fmt(today+3)})
+ go(2,'linkGoal',{target:o.projects[0].id,goal:o.okrs[0].id})
+ go(2,'planTask',{target:mid,start:fmt(today-1),hours:10})
+ go(2,'planTask',{target:t,start:fmt(today-4),hours:80})
  sandboxOrg=o;staffId='demo3';preview=true;sampleView()
 }
 function sampleView(){org=W.scope(sandboxOrg,staffId);orgList=[]}
@@ -40,22 +44,25 @@ async function openWork(){
  }
  render()
 }
-const tabsWork=['Việc của tôi','Theo dõi','Chờ tôi duyệt','Thành viên','OKR','Dự án','Kanban','Phòng ban','Báo cáo định kỳ','Báo cáo']
+const tabsWork=['Việc của tôi','Theo dõi','Chờ tôi duyệt','Thành viên','OKR','Dự án','Kanban','Gantt','Nguồn lực','Điều hành','Phòng ban','Báo cáo định kỳ','Báo cáo']
 const orgTools=()=>preview?wb('Thoát bản mẫu','exit'):social.me?wb('Tạo tổ chức','create')+wb('Nhập mã mời','join'):''
 function workHome(){
- if(!org)return '<section class="bizHome"><div><small>NHỊP NGÀY &nbsp; / &nbsp; V7.1.0</small><h1>Doanh nghiệp</h1><p>Giao việc theo cấp, theo dõi tiến độ từng nhánh và nghiệm thu kết quả.</p><div class="line">'+(social.me?orgTools():btn('Đăng nhập để bắt đầu','t6','primary'))+wb('Thử giao việc mẫu →','sample')+'</div></div><div class="orgDemo">'+['Giám đốc','Trưởng phòng','Tổ trưởng','Nhân viên'].map((x,i)=>'<div style="margin-left:'+i*8+'%">'+x+'<small>'+['Giao nhiệm vụ','Chia việc','Kiểm tra kết quả','Thực hiện'][i]+'</small></div>').join('')+'</div></section><div class="grid"><div class="card"><h2>Quản lý</h2>Tạo tổ chức, mời thành viên bằng tên đăng nhập và chọn quản lý trực tiếp.</div><div class="card"><h2>Thành viên</h2>Nhập mã được cấp, nhận việc và trình kết quả. Lịch cá nhân vẫn được giữ riêng.</div></div>'
+ if(!org)return '<section class="bizHome"><div><small>NHỊP NGÀY &nbsp; / &nbsp; V7.2.0</small><h1>Doanh nghiệp</h1><p>Giao việc theo cấp, theo dõi tiến độ từng nhánh và nghiệm thu kết quả.</p><div class="line">'+(social.me?orgTools():btn('Đăng nhập để bắt đầu','t6','primary'))+wb('Thử giao việc mẫu →','sample')+'</div></div><div class="orgDemo">'+['Giám đốc','Trưởng phòng','Tổ trưởng','Nhân viên'].map((x,i)=>'<div style="margin-left:'+i*8+'%">'+x+'<small>'+['Giao nhiệm vụ','Chia việc','Kiểm tra kết quả','Thực hiện'][i]+'</small></div>').join('')+'</div></section><div class="grid"><div class="card"><h2>Quản lý</h2>Tạo tổ chức, mời thành viên bằng tên đăng nhập và chọn quản lý trực tiếp.</div><div class="card"><h2>Thành viên</h2>Nhập mã được cấp, nhận việc và trình kết quả. Lịch cá nhân vẫn được giữ riêng.</div></div>'
  const m=currentMember(),ts=org.tasks,waiting=ts.filter(t=>t.state===2&&t.from===staffId)
  let h='<div class="line"><div><h1>'+esc(org.name)+'</h1><small>'+esc(m.name)+' · '+roleNames[m.role]+' · '+esc(m.unit)+'</small></div><div class="line">'+(preview?'<label>Vai trò mẫu <select id="roleDemo">'+opts(peopleOpts(sandboxOrg.members),staffId)+'</select></label>':orgList.length>1?'<select aria-label="Chuyển tổ chức" id="switchOrg">'+opts(orgList.map(o=>[o.id,o.name]),org.id)+'</select>':'')+wb('Làm mới','refresh')+(branch().length?wb('＋ Giao việc','assign','','primary'):m.role===0&&!preview?wb('Mời thành viên','invite','','primary'):'')+'</div></div>'
  h+='<div class="stats">'+[['Đang mở',ts.filter(t=>t.state<4).length],['Quá hạn',ts.filter(late).length],['Chờ tôi duyệt',waiting.length],['Đã nghiệm thu',ts.filter(t=>t.state===4).length]].map(([k,v],i)=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>'
  const inbox=ts.filter(t=>t.to===staffId&&(t.state===0||t.state===3))
  if(periodicReminder())h+='<div class="workInbox">'+periodicReminder()+'</div>'
  if(inbox.length||waiting.length)h+='<div class="workInbox">'+(inbox.length?wb(inbox.length+' việc cần nhận hoặc bổ sung','page','Việc của tôi'):'')+(waiting.length?wb(waiting.length+' kết quả cần duyệt','page','Chờ tôi duyệt'):'')+'</div>'
- h+='<div class="line worknav">'+tabsWork.map(s=>wb(s,'page',s,workPage===s?'active':'')).join('')+'</div>'
+ h+='<div class="line worknav">'+tabsWork.filter(s=>s==='Điều hành'?m.role<=1:s==='Nguồn lực'?m.role<4:true).map(s=>wb(s,'page',s,workPage===s?'active':'')).join('')+'</div>'
  let t=ts.find(x=>x.id===selectedWork)
  if(t)h+=detail(t)
  else if(workPage==='Thành viên')h+=directory()
  else if(workPage==='Báo cáo')h+=report()
  else if(workPage==='OKR')h+=okrView()
+ else if(workPage==='Gantt')h+=gantt()
+ else if(workPage==='Nguồn lực')h+=loadPanel()
+ else if(workPage==='Điều hành')h+=loadPanel(true)
  else if(workPage==='Dự án')h+=projectsView()
  else if(workPage==='Kanban')h+=kanbanView()
  else if(workPage==='Phòng ban')h+=departmentsView()
@@ -82,12 +89,12 @@ function report(){return reportView('business')}
 function detail(t){
  const worker=t.to===staffId,manager=t.from===staffId,sub=org.tasks.filter(c=>c.parent===t.id),parent=org.tasks.find(c=>c.id===t.parent),action=(s,a,cls='')=>wb(s,a,t.id,cls)
  let controls=''
- if(worker&&t.state===0)controls+=action('Nhận việc','take','primary')
+ if(worker&&t.state===0&&!t.blocked)controls+=action('Nhận việc','take','primary')
  if(worker&&[1,3].includes(t.state))controls+=action('Cập nhật tiến độ','update')+(branch().length?action('Chia việc cho cấp dưới','assign'):'')+(sub.some(c=>c.state<4)?'<small>Chờ xử lý xong việc con trước khi trình.</small>':action('Trình kết quả','submit','primary'))
  if(manager&&t.state===2)controls+=action('Yêu cầu bổ sung','revise')+action('Nghiệm thu','approve','primary')
  if(manager&&t.state<4)controls+=action('Đổi ưu tiên','classify')+action('Đổi hạn','move')+action('Hủy việc','cancel')
  if(t.state<4&&currentMember().role<5)controls+=action('Trao đổi','comment')
- return '<div class="grid"><div class="card"><div class="line">'+wb('‹ Danh sách','detail')+badge(t)+'</div><h2 class="copy">#'+t.num+' · '+esc(t.title)+'</h2><div>'+esc(staffName(t.from))+' → '+esc(staffName(t.to))+'</div><p class="copy">'+esc(t.detail)+'</p><p>'+W.levels[t.priority]+' · '+W.weights[t.importance??0]+' · Hạn '+localDay(t.due)+' · '+t.percent+'%</p><progress max="100" value="'+t.percent+'"></progress><div class="line worknav">'+controls+'</div>'+(parent?wb('↑ Việc cha #'+parent.num,'detail',parent.id):'')+(sub.length?'<h3>Việc cấp dưới</h3>'+sub.map(workRow).join(''):'')+'</div><div class="card"><h2>Lịch sử xử lý</h2>'+t.history.slice().reverse().map(e=>'<div class="history"><small>'+stamp(e.at)+' · '+esc(staffName(e.by))+'</small><b>'+esc(e.label)+'</b><div>'+esc(e.note)+'</div></div>').join('')+'</div></div>'
+ return '<div class="grid"><div class="card"><div class="line">'+wb('‹ Danh sách','detail')+badge(t)+'</div><h2 class="copy">#'+t.num+' · '+esc(t.title)+'</h2><div>'+esc(staffName(t.from))+' → '+esc(staffName(t.to))+'</div><p class="copy">'+esc(t.detail)+'</p>'+taskPlan(t)+'<p>'+W.levels[t.priority]+' · '+W.weights[t.importance??0]+' · Hạn '+localDay(t.due)+' · '+t.percent+'%</p><progress max="100" value="'+t.percent+'"></progress><div class="line worknav">'+controls+'</div>'+(parent?wb('↑ Việc cha #'+parent.num,'detail',parent.id):'')+(sub.length?'<h3>Việc cấp dưới</h3>'+sub.map(workRow).join(''):'')+'</div><div class="card"><h2>Lịch sử xử lý</h2>'+t.history.slice().reverse().map(e=>'<div class="history"><small>'+stamp(e.at)+' · '+esc(staffName(e.by))+'</small><b>'+esc(e.label)+'</b><div>'+esc(e.note)+'</div></div>').join('')+'</div></div>'
 }
 function workDialog(action,target){
  const t=org?.tasks.find(x=>x.id===target),x=staff(target)
