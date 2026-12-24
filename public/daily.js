@@ -11,7 +11,7 @@ function todayPanel(){
  const heading=(!goal?'Ngày nghỉ':count===goal?'Trọn vẹn một ngày!':count===0?'Bắt đầu từ một việc nhỏ':rate>=75?'Sắp đến đích rồi!':rate>=50?'Đã qua nửa chặng đường':'Bạn đang tiến bộ')
  return '<div class="line daytop"><h1>'+(selected?'Hôm nay':days[day-week])+'<small>'+ (selected?days[day-week]+', ':'')+date(day)+'</small></h1><div class="line">'+(selected?'':btn('Về hôm nay','now'))+calendar()+btn('＋ Thêm việc','add','primary')+'</div></div>'+
  '<div id="guide"></div><section class="hero"><div class="land" aria-hidden="true"><div class="sun"></div><div class="hill"></div><div class="ridge"></div><div class="forest"></div></div><div class="ring" style="--p:'+rate+'%"><div><strong>'+count+'<em> / '+goal+'</em></strong><span>thói quen</span></div></div><div class="phrase"><h2>'+heading+'</h2><div>'+(goal?rate+'% mục tiêu ngày':'Không có mục cần thực hiện')+' &nbsp; · &nbsp; '+count*10+' điểm</div></div></section>'+
- '<div class="weekbar">'+btn('‹','prev')+weekbar+btn('›','next')+'</div>'+
+ planToday()+'<div class="weekbar">'+btn('‹','prev')+weekbar+btn('›','next')+'</div>'+
  '<div class="todaygrid"><section class="card agenda"><div class="line"><h2>Lịch trong ngày</h2>'+btn('Đổi lịch','change')+'</div>'+agenda+(file&&metrics[5]?btn('Xem '+metrics[5]+' cảnh báo lịch','t1'):'')+'</section><section class="card habits"><div class="line"><h2>Thói quen</h2>'+btn('Chi tiết','t2')+'</div>'+checks+'</section><section class="card focus"><div class="line"><h2>Tập trung</h2>'+btn('Cài đặt','prefs')+'</div><div id="timer"></div></section></div>'
 }
 function showToast(message,action='',label='Hoàn tác',reward=false){

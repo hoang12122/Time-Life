@@ -27,3 +27,5 @@
  #printedReport tr{break-inside:avoid}
  #printedReport h2{break-after:avoid}
 }
+
+.guideQueue{margin-top:14px;display:grid;gap:7px}.guideQueue button{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:12px;background:white;font-weight:400}.guideQueue button span{min-width:0;overflow-wrap:anywhere}.guideQueue button b,.guideQueue button span small{display:block}.guideQueue button>small{white-space:nowrap}

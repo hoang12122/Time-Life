@@ -28,6 +28,7 @@ function makeBlocks(data,groups){let offset=0;blocks=days.map((_,i)=>(i<5?wd:we)
 async function reload(){
  if(tab===7)return openWork()
  if(tab===8)return render()
+ if(tab===9){body.innerHTML='<h1>Kế hoạch tập trung</h1><p>Đang đọc lịch và nhiệm vụ…</p>';try{await loadPlanner()}finally{render()}return}
  if(tab===6){try{await api('read');return showSocial()}catch(e){showSocial();throw e}}if(tab===5)return render();
  if(!file){week=mon(day);log=Array.from({length:8},(_,i)=>states.includes(demo.logs[day]?.[i])?demo.logs[day][i]:'');subjects=demo.subjects;tasks=demo.tasks;guideSlots=null;makeBlocks();return render()}
  tell('Đang đọc bảng tính…');
@@ -48,6 +49,7 @@ function render(){
  $('#notice').hidden=true;$('#clockChip').hidden=!timer||tab===0
  if(tab===7){tell(preview?'Bản mẫu · Chuyển vai trò để thử luồng giao việc. Dữ liệu chỉ tồn tại trong trang này.':social.me?'Không gian doanh nghiệp · '+(org?'Phiên bản '+org.version:'Chưa tham gia tổ chức'):'Đăng nhập để dùng dữ liệu thật hoặc thử với tổ chức mẫu.');body.innerHTML=workHome();return}
  if(tab===8){body.innerHTML=reportView('personal');return}
+ if(tab===9){body.innerHTML=planView();return}
  if(tab===0){body.innerHTML=todayPanel();refreshGuide();tickClock();return}
  if(tab===6){body.innerHTML=community();return}let h='<div class="line"><h1>'+[days[day-mon(day)]+', '+date(day),'Lịch 7 ngày','Checklist hằng ngày','Nhiệm vụ','Danh mục môn học','Lưu trữ'][tab]+'</h1><div class="line">'+(tab<3?calendar():'')+(tab<5?btn('Tải lại','refresh'):'')+'</div></div>';
  let answered=log?.filter(x=>states.slice(1,3).includes(x)).length||0,done=log?.filter(x=>x===states[1]).length||0,pct=answered?Math.round(done/answered*100)+'%':'—';
@@ -100,7 +102,7 @@ async function act(a){
  if(file)await write(courses,'C'+(i+6),[[subjects[i]]],[[v.name]]);else{demo.subjects[i]=v.name;save()}})}
  if(a==='add'&&file&&tab!==3){tab=3;await reload()}
  if(a==='add')return modal('Thêm nhiệm vụ','<label>Nhóm<select name="type">'+options(types.filter((_,i)=>!school||i!==1),types[0])+'</select></label>'+input('name','Tên nhiệm vụ','text','','maxlength=100')+input('due','Hạn hoàn thành','date',fmt(day))+input('minutes','Thời lượng (phút)','number',60,'min=1 max=10000')+input('priority','Quan trọng (1–5)','number',3,'min=1 max=5')+input('goal','Mục tiêu (1–5)','number',3,'min=1 max=5'),async v=>{
- const k=types.indexOf(v.type);if(file){let data=rows[k],i=data.findIndex(r=>r.slice(1).every(x=>x===''));if(i<0)throw Error('Không còn dòng trống trong nhóm.');await write(v.type,'C'+(6+i)+':I'+(6+i),[data[i].slice(1)],[[v.name,'',num(v.due),+v.minutes,+v.priority,+v.goal,['Bài tập','Nhiệm vụ','Tự học'][k]]])}else{demo.tasks.push([v.name,num(v.due),+v.minutes,v.type]);save()}filters='';taskView='Tất cả';tab=3})
+ const k=types.indexOf(v.type);if(file){let data=rows[k],i=data.findIndex(r=>r.slice(1).every(x=>x===''));if(i<0)throw Error('Không còn dòng trống trong nhóm.');await write(v.type,'C'+(6+i)+':I'+(6+i),[data[i].slice(1)],[[v.name,'',num(v.due),+v.minutes,+v.priority,+v.goal,['Bài tập','Nhiệm vụ','Tự học'][k]]])}else{demo.tasks.push([v.name,num(v.due),+v.minutes,v.type,'',false,+v.priority,+v.goal]);save()}filters='';taskView='Tất cả';tab=3})
  if(a==='change')return modal('Điều chỉnh lịch',input('date','Ngày','date',fmt(day))+(file?input('start','Bắt đầu','time','19:00','step=1800')+input('end','Kết thúc','time','21:30','step=1800')+'<label>Thay bằng<select name="code">'+options(['FREE','NN','TH','TT','CV','CN','BT',...Array.from({length:15},(_,i)=>'MH'+String(i+1).padStart(2,'0'))],'FREE')+'</select></label><small>FREE giải phóng giờ, NN nghỉ, TH tự học, TT thể thao, CV công việc, CN cá nhân, BT bài tập, MH mã môn.</small>'+input('reason','Lý do','text','Nghỉ học'):'<p>Bản thử chuyển giữa nghỉ học và đi học tối ngày thường.</p>'),async v=>{
  const d=num(v.date);if(!file){if(d-mon(d)>4)throw Error('Chọn ngày từ thứ Hai đến thứ Sáu.');demo.off[d]=!demo.off[d];save();day=d;return}
  const time=t=>{let [h,m]=t.split(':').map(Number);return (h*60+m)/1440},start=time(v.start),end=time(v.end);if(end<=start)throw Error('Giờ kết thúc phải sau giờ bắt đầu.');

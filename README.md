@@ -1,4 +1,4 @@
-# Nhịp ngày V6.0.1 · Time-Life
+# Nhịp ngày V6.1.0 · Time-Life
 
 > Good for you, Manage time, Good for live
 
@@ -15,6 +15,15 @@ Xem [CHANGELOG.md](CHANGELOG.md) và [RELEASE_WORKFLOW.md](RELEASE_WORKFLOW.md) 
 - Gợi ý việc đúng ca làm, theo ưu tiên, mức quan trọng, hạn và trạng thái; người dùng chủ động mở, bỏ qua hoặc tùy chỉnh. Không tự ý đổi lịch hay trạng thái.
 - Báo cáo cá nhân và doanh nghiệp theo kỳ; lọc ngày giao, hạn, nghiệm thu, người nhận, đơn vị, trạng thái; Excel (.xlsx) nhiều sheet, CSV chi tiết, In / Lưu PDF. Excel tạo ở trình duyệt, không tải dữ liệu báo cáo lên dịch vụ khác.
 - Chỉ tính tỷ lệ checklist trên mục đã đánh giá có áp dụng. Báo cáo doanh nghiệp phản ánh trạng thái hiện tại của công việc trong phạm vi phân quyền, không tái dựng lịch sử tại ngày kết thúc kỳ. Tỷ lệ nghiệm thu loại việc hủy; đúng hạn chỉ tính việc có ngày nghiệm thu.
+
+## Kế hoạch tập trung (V6.1.0)
+
+- Cá nhân → Kế hoạch (hoặc Hôm nay → Mở kế hoạch). Thêm bài tập hoặc tự học có thời lượng, hạn, mức quan trọng và mục tiêu. Chọn tối đa 30, 60 hoặc 90 phút/ngày rồi tạo gợi ý.
+- Gợi ý chia các phiên tối đa 30 phút, cách nhau ít nhất 30 phút. Chỉ dùng khung tự học, bài tập hoặc trống chung, không tự đổi lịch trường, nghỉ ngơi, ngủ, thể thao hay công việc. Trong bản mẫu, nếu đã đổi lịch thành nghỉ học, có thể chủ động cho phép dùng 19:00–20:30.
+- Bảng tính PMS V2.0: đọc tuần đang mở, ô lịch không cảnh báo và chưa được gắn nhiệm vụ cụ thể, cảnh báo nghỉ, số phút thực tế/còn lại trong Nhiệm vụ tồn đọng; ngày cần ưu tiên nghỉ bị loại. Không chỉnh sửa công thức hoặc form 7 ngày.
+- Xác nhận hoặc bỏ qua từng gợi ý; kiểm tra lại nguồn lịch và số phút trước khi xác nhận/bắt đầu. Phiên bị trùng hoặc đổi lịch được đánh dấu cần kiểm tra; bỏ phiên và tạo lại gợi ý. Phiên quá hạn chưa ghi nhận được đưa trở lại số phút cần xếp, có thể chuyển sang tuần sau. Giờ nghỉ không bị ép bù.
+- Phiên tập trung lưu riêng trên trình duyệt theo tài khoản và nguồn lịch, không đồng bộ sang bảng tính hay thiết bị khác, không tự đánh dấu nhiệm vụ gốc hoàn tất. Với Excel, dùng số phút lớn hơn giữa phút thực tế trong bảng và phút đã ghi nhận cục bộ để tránh tính hai lần; nếu hai nguồn là các phiên khác nhau, kết quả còn lại có thể cao hơn thực tế.
+- Khi đang ở giờ làm, thẻ gợi ý việc doanh nghiệp có danh sách 10 việc ưu tiên đầu tiên; chọn một việc cụ thể để xem hoặc mở. Không thay đổi điểm ưu tiên hay quyền giao việc.
 
 ## Phát triển
 
@@ -46,7 +55,7 @@ Không đưa file bảng tính cá nhân, token, OTP secret, file .env hay dữ 
 - Doanh nghiệp → Báo cáo → chọn kỳ và bộ lọc → Xem báo cáo. Chỉ xuất công việc đã được API cấp quyền xem.
 - In / Lưu PDF mở hộp thoại in của hệ điều hành hoặc trình duyệt; chọn Lưu dưới dạng PDF nếu có.
 - Khi chưa đăng nhập hoặc chưa kết nối bảng tính, dữ liệu cá nhân ở chế độ thử lưu cục bộ. Bản mẫu doanh nghiệp không lưu vào máy chủ. Bảng tính kết nối thật cần OAuth, checklist mẫu hỗ trợ 2027–2028.
-- Bản V6.0.1 không tự động gửi báo cáo, không thay đổi bảng tính để xuất báo cáo.
+- Bản V6.1.0 không tự động gửi báo cáo, không thay đổi bảng tính để xuất báo cáo.
 
 ## Kiểm thử
 

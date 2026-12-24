@@ -2,6 +2,26 @@
 
 Mỗi bản phát hành có nhánh riêng. Nhật ký ghi theo nhóm tính năng mới, cải tiến, sửa lỗi, kiểm thử và giới hạn còn lại. Ngày theo giờ Việt Nam.
 
+## [6.1.0] — 2026-12-24
+
+Nhánh: `release/v6.1.0` · Phát triển từ V6.0.1.
+
+### Tính năng mới
+- Kế hoạch tập trung theo tuần: xếp bài tập và tự học theo hạn, mức quan trọng và mục tiêu; chia phiên 30 phút, chọn giới hạn ngày 30/60/90 phút, có ít nhất 30 phút nghỉ giữa phiên.
+- Xác nhận hoặc bỏ qua từng đề xuất; kiểm tra nguồn lịch trước khi xác nhận và bắt đầu; ghi nhận, mở lại hoặc bỏ phiên; hiển thị phiên cũ chưa ghi nhận để người dùng chủ động bù sang tuần khác.
+- Dùng giờ nghỉ học trong bản mẫu chỉ khi người dùng bật. Khi kết nối PMS V2.0, chỉ lấy ô trống/tự học/bài tập chung không cảnh báo, đọc số phút thực tế và bỏ ngày ưu tiên nghỉ. Không xếp việc doanh nghiệp ngoài ca làm.
+- Mở đồng hồ tập trung từ phiên đã xác nhận đang diễn ra. Báo cáo số phiên thực hiện theo tuần ngay tại kế hoạch.
+- Danh sách ưu tiên doanh nghiệp trong thẻ gợi ý trên Hôm nay: chọn trực tiếp một trong 10 việc đầu, vẫn giữ quyền quyết định và phân quyền cũ.
+
+### Cải tiến
+- Lưu mức quan trọng và mục tiêu của nhiệm vụ thử trên thiết bị; hiển thị đầy đủ nút Báo cáo trên màn hình nhỏ.
+- Không thay đổi form lịch 7 ngày, bảng tính, cấu trúc dữ liệu máy chủ hay cơ chế giao việc đã có. Cache PWA cập nhật phiên bản.
+- Lịch phiên tập trung lưu riêng trên trình duyệt theo tài khoản và nguồn lịch; không ghi ngược vào bảng tính. Không tự đánh dấu hoàn thành nhiệm vụ gốc. OAuth thật và đồng bộ đa thiết bị của kế hoạch chưa được triển khai.
+
+### Kiểm thử
+- `test-planner.cjs`: giờ nghỉ học tự chọn, ưu tiên, giới hạn ngày và khoảng nghỉ, không dùng giờ bảo vệ, dữ liệu lỗi, khối lịch trùng/đã có nhiệm vụ, phút còn lại và phiên đã xác nhận.
+- Chạy lại bộ kiểm thử V6.0.1 khi build, triển khai preview trước khi phát hành production.
+
 ## [6.0.1] — 2026-12-24
 
 Nhánh: `release/v6.0.1`
