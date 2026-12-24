@@ -5,7 +5,7 @@ Khác ứng dụng V7.5.1 chỉ mở web: toàn bộ HTML/CSS/JS, engine và bi�
 1. Node 22, npm; Android Studio với SDK 35, JDK 21; macOS/Xcode tương thích Capacitor 7 cho iOS.
 2. Từ gốc: `npm ci`, `npm test`. `cd mobile-v8 && npm ci`.
 3. `NH_NATIVE_API=https://<preview>.vercel.app npm run prepare:web`. Nếu bỏ biến, app dùng ngoại tuyến và hiện lỗi rõ khi cần server.
-4. `npx cap add android` / `npx cap add ios` (chạy lần đầu), sau đó `npx cap sync`.
+4. `npx cap add android` / `npx cap add ios` (chạy lần đầu), sau đó `npx cap sync`, `node ../configure-mobile-v8.cjs` để áp dụng biểu tượng và version.
 5. Android: `cd android && ./gradlew assembleDebug`. iOS: `npx cap open ios` trên macOS, chọn simulator hoặc signing team cấp phép. Không dùng debug APK để phát hành production.
 6. Kiểm thử cài vật lý theo A13 trước khi tạo AAB ký phát hành / iOS archive TestFlight.
 

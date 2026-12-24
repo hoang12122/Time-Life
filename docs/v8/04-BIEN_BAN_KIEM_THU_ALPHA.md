@@ -31,3 +31,6 @@
 - Lịch riêng trong ứng dụng và workbook là hai nguồn được chọn rõ ràng; V8 không tự ghi ngoại lệ/actual vào Excel hoặc Sheets. Nếu nguồn doanh nghiệp không truy cập được, không xác nhận gợi ý mới. Đồng bộ khi đóng ứng dụng / push notification vẫn cần backend.
 - Bộ điều phối thống nhất trục thời gian; Workday vẫn là engine chuyên trách doanh nghiệp, Planner chuyên trách gợi ý cá nhân. Không di chuyển tự động nhiệm vụ công ty ra ngoài ca. Cho đến khi có kiểm thử tích hợp thực, không gọi là sản phẩm hoàn thiện.
 - Native đóng gói local, không phải remote launcher, nhưng chưa có Android/iOS binary V8 được nghiệm thu. Phiên HTTP, browser OAuth and file exports native cần kiểm tra trên thiết bị. Đừng gửi bản test cho người dùng doanh nghiệp như bản ổn định.
+
+### CI native lần 1
+- Android: bước npm/test/Capacitor asset contract thành công; Gradle compile thất bại do runner Java 25 (class major version 69) không tương thích Gradle 8.11.1. Bổ sung Java 21, SDK 35 có checksum và version/icon native; kiểm tra lại ở workflow kế tiếp. iOS đang chờ runner. Không có APK V8 đạt nghiệm thu.
