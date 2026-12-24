@@ -2,6 +2,16 @@
 
 Mỗi bản phát hành có nhánh riêng. Nhật ký ghi theo nhóm tính năng mới, cải tiến, sửa lỗi, kiểm thử và giới hạn còn lại. Ngày theo giờ Việt Nam.
 
+## [7.1.0] — 2026-12-24
+
+Nhánh `release/v7.1.0` · Kế thừa V7.0.0, không thay đổi main hoặc production.
+
+- Dự án: tạo, quản lý phụ trách, hạn, gắn nhiệm vụ có sẵn hoặc giao mới; việc con kế thừa dự án; đóng khi không còn việc mở; kiểm tra phạm vi cấp dưới và thời hạn trên máy chủ.
+- Kanban sáu trạng thái; lọc theo dự án/đơn vị; mở thẻ để xử lý theo quyền hiện hành, không kéo thả bỏ qua nghiệm thu.
+- Tiến độ phòng ban: đếm nhiệm vụ (kể cả việc con), quá hạn, chờ duyệt, tỷ lệ nghiệm thu loại trừ việc hủy và đúng hạn trong phạm vi được xem.
+- Báo cáo tuần/tháng đã kết thúc theo hạn công việc, nhắc trong ứng dụng, chốt bản tổng hợp bất biến theo số liệu tại thời điểm chốt, xuất XLSX/CSV phòng ban hoặc in PDF; không gửi tự động và không tái dựng dữ liệu quá khứ.
+- Tương thích dữ liệu cũ (trường mới tùy chọn), tiếp tục sử dụng không gian preview V7. Kiểm thử quyền, hạn, kỳ giao năm/tháng nhuận, snapshot, bộ lọc giao diện và các tính năng cũ.
+
 ## [7.0.0] — 2026-12-24
 
 Nhánh: `release/v7.0.0` · Phát triển từ `release/v6.1.0`, không cập nhật main.

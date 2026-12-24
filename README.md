@@ -1,4 +1,4 @@
-# Nhịp ngày V7.0.0 · Time-Life
+# Nhịp ngày V7.1.0 · Time-Life
 
 > Good for you, Manage time, Good for live
 
@@ -79,3 +79,6 @@ npm test chạy kiểm thử ngày/kỳ, tỷ lệ báo cáo, xuất dữ liệu
 
 ### Kiểm thử V7
 `test-life.cjs` kiểm thử snapshot, dữ liệu sai, xung đột, nhắc việc, thành tích, OKR và quyền; `test-shell.cjs` kiểm thử luồng render/navigation và đồng bộ bằng DOM/API mô phỏng; `test-api.cjs` kiểm thử server với Blob/PostgreSQL giả lập, phân lập tài khoản và phiên bản. Các bài kiểm thử cũ vẫn chạy khi build. Kiểm thử UI trình duyệt thật/multi-device thật, OAuth và Neon live cần tài khoản và môi trường được cấp quyền.
+
+## V7.1.0 · Quản lý dự án
+Vào Doanh nghiệp → Thử giao việc mẫu hoặc đăng nhập. Dự án, Kanban, Phòng ban và Báo cáo định kỳ sử dụng chung luồng giao việc và quyền hiện có. Báo cáo chốt tuần/tháng trước bằng giờ Việt Nam; xuất Excel, CSV phòng ban hoặc in PDF. Chỉ nhắc trong ứng dụng, không gửi tự động. Tỷ lệ đếm việc, không phải tỷ lệ theo khối lượng.

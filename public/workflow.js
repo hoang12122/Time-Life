@@ -1,5 +1,6 @@
 const Workflow=(()=>{
 const Objectives=typeof module!=='undefined'?require('./okr-core.js'):OKR
+const Projects=typeof module!=='undefined'?require('./project-core.js'):ProjectCore
 const roles=['Quản trị tổ chức','Giám đốc','Trưởng phòng','Tổ trưởng','Nhân viên','Khách'],states=['Chờ nhận','Đang làm','Chờ duyệt','Cần bổ sung','Đã duyệt','Đã hủy'],levels=['Bình thường','Cao','Khẩn']
 const uid=()=>crypto.randomUUID(),need=(ok,msg='Bạn không có quyền thực hiện thao tác này.')=>{if(!ok)throw Error(msg)}
 const str=(v,n,optional=false)=>{need(typeof v==='string'&&v.length<=n&&(optional||v.trim()),'Kiểm tra nội dung và độ dài trường nhập.');return v.trim()}
@@ -11,7 +12,7 @@ function scope(o,user){
  const m=o.members.find(x=>x.id===user&&x.active);need(m)
  const tasks=o.tasks.filter(t=>t.to===user||t.from===user||above(o,user,t.to)||(t.state>=4&&above(o,user,t.to,true)))
  const members=o.members.filter(x=>x.id===user||m.role===0||above(o,user,x.id)||above(o,x.id,user)||tasks.some(t=>[t.from,t.to].includes(x.id)))
- return {id:o.id,name:o.name,version:o.version,members,tasks,okrs:Objectives.visible(o,user,above),invites:m.role===0?o.invites.map(({digest,...i})=>i):[],audit:m.role===0?o.audit.slice(-80):[]}
+ return {id:o.id,name:o.name,version:o.version,members,tasks,projects:Projects.visible(o,user,above,tasks),reportSchedule:o.reportSchedules?.[user]||'off',periodicReports:m.role<4?Projects.reports(o,user,tasks):[],okrs:Objectives.visible(o,user,above),invites:m.role===0?o.invites.map(({digest,...i})=>i):[],audit:m.role===0?o.audit.slice(-80):[]}
 }
 const weights=['Thông thường','Quan trọng','Rất quan trọng']
 const enumIndex=(v,list)=>{if(typeof v==='string'&&/^\d+$/.test(v))v=Number(v);need(Number.isInteger(v)&&v>=0&&v<list.length,'Mức ưu tiên hoặc quan trọng không hợp lệ.');return v}
@@ -39,6 +40,7 @@ function apply(o,u,b,now=Date.now()){
  o.members.push(entry);audit(u.handle+' tham gia · '+roles[entry.role])
  }else{
  need(me);need(o.version===b.version,'Có thay đổi mới. Hãy làm mới trước khi thao tác.')
+ if(['projectCreate','projectUpdate','projectClose','projectLink','reportConfig','reportClose'].includes(action))return Projects.apply(o,me,b,above,now,uid,scope)
  if(['okrCreate','okrUpdate','okrClose'].includes(action))return Objectives.apply(o,me,b,above,now,uid)
  if(['invite','revoke','suspend','restore','transfer'].includes(action)){
  need(me.role===0)
@@ -53,7 +55,7 @@ function apply(o,u,b,now=Date.now()){
  const i=o.invites.find(x=>x.id===b.target);need(i);o.invites=o.invites.filter(x=>x!==i);audit('Thu hồi lời mời @'+i.handle)
  }else{
  const x=o.members.find(x=>x.id===b.target);need(x&&x.role!==0)
- const busy=o.tasks.some(t=>(t.to===x.id||t.from===x.id)&&t.state<4)||(o.okrs||[]).some(k=>!k.closed&&(k.owner===x.id||k.by===x.id))||o.members.some(y=>y.active&&y.boss===x.id)
+ const busy=o.tasks.some(t=>(t.to===x.id||t.from===x.id)&&t.state<4)||(o.okrs||[]).some(k=>!k.closed&&(k.owner===x.id||k.by===x.id))||(o.projects||[]).some(p=>!p.closed&&(p.owner===x.id||p.by===x.id))||o.members.some(y=>y.active&&y.boss===x.id)
  if(action==='restore'){need(!x.active&&member(x.boss)&&member(x.boss).role<x.role,'Kiểm tra quản lý trực tiếp trước khi khôi phục.');x.active=true}
  else{
  need(x.active&&!busy,'Cần xử lý việc còn mở và chuyển cấp dưới sang quản lý khác trước.')
@@ -73,7 +75,8 @@ function apply(o,u,b,now=Date.now()){
  need(me.role<4&&to&&to.role<5&&above(o,by,to.id),'Chỉ được giao cho nhân viên thuộc nhánh cấp dưới.')
  if(b.target)need(task&&task.to===by&&[1,3].includes(task.state)&&b.due<=task.due,'Hãy nhận việc trước, hạn việc con không được vượt hạn việc cha.')
  const priority=enumIndex(b.priority,levels),importance=enumIndex(b.importance??0,weights)
- t={id:uid(),num:o.tasks.length+1,title:str(b.title,120),detail:str(b.detail||'',1600,true),due:date(b.due),priority,importance,from:by,to:to.id,parent:task?.id||'',state:0,percent:0,history:[],created:now}
+ const project=Projects.assignment(o,me,b,task,above)
+ t={project,id:uid(),num:o.tasks.length+1,title:str(b.title,120),detail:str(b.detail||'',1600,true),due:date(b.due),priority,importance,from:by,to:to.id,parent:task?.id||'',state:0,percent:0,history:[],created:now}
  o.tasks.push(t)
  }else need(t&&(t.from===by||t.to===by||above(o,by,t.to)))
  const owner=t.from===by,worker=t.to===by,children=o.tasks.filter(x=>x.parent===t.id&&x.state!==5),active=children.some(x=>x.state!==4)
@@ -87,7 +90,7 @@ function apply(o,u,b,now=Date.now()){
  case 'approve':need(owner&&t.state===2&&!active);t.state=4;t.percent=100;t.completed=now;label='Nghiệm thu';break
  case 'revise':need(owner&&t.state===2&&note,'Người giao cần ghi rõ yêu cầu bổ sung.');t.state=3;label='Yêu cầu bổ sung';break
  case 'cancel':need(owner&&t.state<4&&!active&&note,'Cần lý do và phải xử lý hết việc con.');t.state=5;label='Hủy việc';break
- case 'move':need(owner&&t.state<4&&note);need(!children.some(x=>x.due>b.due)&&(!t.parent||o.tasks.find(x=>x.id===t.parent).due>=b.due),'Hạn không khớp với việc cha hoặc con.');label='Đổi hạn '+t.due+' → '+date(b.due);t.due=b.due;break
+ case 'move':need(owner&&t.state<4&&note);need(!children.some(x=>x.due>b.due)&&(!t.parent||o.tasks.find(x=>x.id===t.parent).due>=b.due),'Hạn không khớp với việc cha hoặc con.');Projects.validateDue(o,t.project,b.due);label='Đổi hạn '+t.due+' → '+date(b.due);t.due=b.due;break
  case 'comment':need(note&&t.state<4,'Nhập nội dung vào việc còn mở.');label='Trao đổi';break
  default:need(false)
  }

@@ -9,11 +9,12 @@ function makeSample(){
  let o=W.apply(null,user(0),{action:'create',name:'Đội kỹ thuật mẫu'})
  const go=(i,action,fields)=>o=W.apply(o,user(i),{action,version:o.version,...fields})
  for(let i=1;i<5;i++){
- go(0,'invite',{handle:user(i).handle,unit:i<2?'Ban giám đốc':'Kỹ thuật',role:i,boss:user(i-1).id,digest:String(i)})
+ go(0,'invite',{handle:user(i).handle,unit:i<2?'Ban giám đốc':i===2?'Kỹ thuật':'Tổ bảo trì',role:i,boss:user(i-1).id,digest:String(i)})
  go(i,'join',{digest:String(i)})
  }
- const add=(i,title,daysLeft,priority,parent='')=>{go(i,'assign',{title,detail:'Tổng hợp kết quả và gửi báo cáo để cấp trên kiểm tra.',to:user(i+1).id,due:fmt(today+daysLeft),target:parent,priority,importance:daysLeft===0?2:1});return o.tasks.at(-1).id}
- const root=add(1,'Tổng hợp báo cáo bảo trì tháng',5,1)
+ go(1,'projectCreate',{title:'Bảo trì định kỳ',description:'Kiểm tra và hoàn thiện hồ sơ kỹ thuật.',to:'demo2',start:fmt(today-7),due:fmt(today+30)})
+ const add=(i,title,daysLeft,priority,parent='',project='')=>{go(i,'assign',{title,detail:'Tổng hợp kết quả và gửi báo cáo để cấp trên kiểm tra.',to:user(i+1).id,due:fmt(today+daysLeft),target:parent,project,priority,importance:daysLeft===0?2:1});return o.tasks.at(-1).id}
+ const root=add(1,'Tổng hợp báo cáo bảo trì tháng',5,1,'',o.projects[0].id)
  go(2,'take',{target:root})
  const mid=add(2,'Rà soát biên bản kiểm tra',3,1,root);go(3,'take',{target:mid})
  add(3,'Đối chiếu danh sách thiết bị',1,2,mid)
@@ -39,14 +40,15 @@ async function openWork(){
  }
  render()
 }
-const tabsWork=['Việc của tôi','Theo dõi','Chờ tôi duyệt','Thành viên','OKR','Báo cáo']
+const tabsWork=['Việc của tôi','Theo dõi','Chờ tôi duyệt','Thành viên','OKR','Dự án','Kanban','Phòng ban','Báo cáo định kỳ','Báo cáo']
 const orgTools=()=>preview?wb('Thoát bản mẫu','exit'):social.me?wb('Tạo tổ chức','create')+wb('Nhập mã mời','join'):''
 function workHome(){
- if(!org)return '<section class="bizHome"><div><small>NHỊP NGÀY &nbsp; / &nbsp; V7.0.0</small><h1>Doanh nghiệp</h1><p>Giao việc theo cấp, theo dõi tiến độ từng nhánh và nghiệm thu kết quả.</p><div class="line">'+(social.me?orgTools():btn('Đăng nhập để bắt đầu','t6','primary'))+wb('Thử giao việc mẫu →','sample')+'</div></div><div class="orgDemo">'+['Giám đốc','Trưởng phòng','Tổ trưởng','Nhân viên'].map((x,i)=>'<div style="margin-left:'+i*8+'%">'+x+'<small>'+['Giao nhiệm vụ','Chia việc','Kiểm tra kết quả','Thực hiện'][i]+'</small></div>').join('')+'</div></section><div class="grid"><div class="card"><h2>Quản lý</h2>Tạo tổ chức, mời thành viên bằng tên đăng nhập và chọn quản lý trực tiếp.</div><div class="card"><h2>Thành viên</h2>Nhập mã được cấp, nhận việc và trình kết quả. Lịch cá nhân vẫn được giữ riêng.</div></div>'
+ if(!org)return '<section class="bizHome"><div><small>NHỊP NGÀY &nbsp; / &nbsp; V7.1.0</small><h1>Doanh nghiệp</h1><p>Giao việc theo cấp, theo dõi tiến độ từng nhánh và nghiệm thu kết quả.</p><div class="line">'+(social.me?orgTools():btn('Đăng nhập để bắt đầu','t6','primary'))+wb('Thử giao việc mẫu →','sample')+'</div></div><div class="orgDemo">'+['Giám đốc','Trưởng phòng','Tổ trưởng','Nhân viên'].map((x,i)=>'<div style="margin-left:'+i*8+'%">'+x+'<small>'+['Giao nhiệm vụ','Chia việc','Kiểm tra kết quả','Thực hiện'][i]+'</small></div>').join('')+'</div></section><div class="grid"><div class="card"><h2>Quản lý</h2>Tạo tổ chức, mời thành viên bằng tên đăng nhập và chọn quản lý trực tiếp.</div><div class="card"><h2>Thành viên</h2>Nhập mã được cấp, nhận việc và trình kết quả. Lịch cá nhân vẫn được giữ riêng.</div></div>'
  const m=currentMember(),ts=org.tasks,waiting=ts.filter(t=>t.state===2&&t.from===staffId)
  let h='<div class="line"><div><h1>'+esc(org.name)+'</h1><small>'+esc(m.name)+' · '+roleNames[m.role]+' · '+esc(m.unit)+'</small></div><div class="line">'+(preview?'<label>Vai trò mẫu <select id="roleDemo">'+opts(peopleOpts(sandboxOrg.members),staffId)+'</select></label>':orgList.length>1?'<select aria-label="Chuyển tổ chức" id="switchOrg">'+opts(orgList.map(o=>[o.id,o.name]),org.id)+'</select>':'')+wb('Làm mới','refresh')+(branch().length?wb('＋ Giao việc','assign','','primary'):m.role===0&&!preview?wb('Mời thành viên','invite','','primary'):'')+'</div></div>'
  h+='<div class="stats">'+[['Đang mở',ts.filter(t=>t.state<4).length],['Quá hạn',ts.filter(late).length],['Chờ tôi duyệt',waiting.length],['Đã nghiệm thu',ts.filter(t=>t.state===4).length]].map(([k,v],i)=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div>'
  const inbox=ts.filter(t=>t.to===staffId&&(t.state===0||t.state===3))
+ if(periodicReminder())h+='<div class="workInbox">'+periodicReminder()+'</div>'
  if(inbox.length||waiting.length)h+='<div class="workInbox">'+(inbox.length?wb(inbox.length+' việc cần nhận hoặc bổ sung','page','Việc của tôi'):'')+(waiting.length?wb(waiting.length+' kết quả cần duyệt','page','Chờ tôi duyệt'):'')+'</div>'
  h+='<div class="line worknav">'+tabsWork.map(s=>wb(s,'page',s,workPage===s?'active':'')).join('')+'</div>'
  let t=ts.find(x=>x.id===selectedWork)
@@ -54,6 +56,10 @@ function workHome(){
  else if(workPage==='Thành viên')h+=directory()
  else if(workPage==='Báo cáo')h+=report()
  else if(workPage==='OKR')h+=okrView()
+ else if(workPage==='Dự án')h+=projectsView()
+ else if(workPage==='Kanban')h+=kanbanView()
+ else if(workPage==='Phòng ban')h+=departmentsView()
+ else if(workPage==='Báo cáo định kỳ')h+=periodicView()
  else h+='<div class="card"><div class="line"><input type="search" id="findWork" placeholder="Tìm mã, tên việc, người nhận…" aria-label="Tìm việc" value="'+esc(workSearch)+'"><select id="workFilter" aria-label="Trạng thái">'+opts([['all','Tất cả trạng thái'],['late','Quá hạn'],...workLabels.map((s,i)=>[i,s])],workFilter)+'</select></div><div id="workList">'+workList()+'</div></div>'
  return h+'<div class="line orgTools">'+orgTools()+'</div>'
 }
@@ -97,7 +103,7 @@ function workDialog(action,target){
  html=(x?'<p>'+esc(x.name)+'</p>':input('handle','Tên đăng nhập Nhịp ngày của người nhận','text','','pattern="[a-zA-Z0-9_]{3,24}"'))+input('unit','Phòng ban / Tổ','text',x?.unit||'','maxlength=60')+pick('boss','Quản lý trực tiếp',peopleOpts(managers),x?.boss)+pick('role','Vai trò',roleNames.map((r,i)=>[i,r]).slice(1),x?.role||4)+'<small>Khách chỉ xem thông tin cơ cấu liên quan. Mã mời dùng một lần trong 48 giờ.</small>'
  }else if(action==='classify')html=classification
  else if(action==='assign'){
- html=(t?'<p>Thuộc việc #'+t.num+' · '+esc(t.title)+'</p>':'')+input('title','Tên công việc','text','','maxlength=120')+pick('to','Người chịu trách nhiệm',branch().map(m=>[m.id,m.name+' · '+roleNames[m.role]+' (@'+m.handle+')']))+input('due','Hạn hoàn thành','date',t?.due||businessDay(),t?'max="'+t.due+'"':'')+classification+'<label>Yêu cầu và tiêu chí nghiệm thu<textarea name="detail" maxlength="1600"></textarea></label>'
+ html=(t?'<p>Thuộc việc #'+t.num+' · '+esc(t.title)+'</p>':assignableProjects().length?pick('project','Dự án (tùy chọn)',[['','Không thuộc dự án'],...assignableProjects().map(p=>[p.id,p.title])],assignableProjects().some(p=>p.id===projectFilter)?projectFilter:''):'')+input('title','Tên công việc','text','','maxlength=120')+pick('to','Người chịu trách nhiệm',branch().map(m=>[m.id,m.name+' · '+roleNames[m.role]+' (@'+m.handle+')']))+input('due','Hạn hoàn thành','date',t?.due||businessDay(),t?'max="'+t.due+'"':'')+classification+'<label>Yêu cầu và tiêu chí nghiệm thu<textarea name="detail" maxlength="1600"></textarea></label>'
  }else if(t){
  html='<p>#'+t.num+' · '+esc(t.title)+'</p>'+(action==='update'?input('percent','Tiến độ (%)','number',t.percent,'min=0 max=99'):'')+(action==='move'?input('due','Hạn mới','date',t.due):'')+'<label>'+({submit:'Kết quả và đường dẫn minh chứng',revise:'Nội dung cần bổ sung',cancel:'Lý do hủy',move:'Lý do đổi hạn',comment:'Nội dung'}[action]||'Ghi chú (tùy chọn)')+'<textarea name="note" maxlength="1200" '+(['submit','revise','cancel','move','comment'].includes(action)?'required':'')+'></textarea></label>'
  }else html='<p>'+esc(x?.name||org.invites.find(i=>i.id===target)?.handle)+'</p>'
@@ -122,7 +128,7 @@ function workDialog(action,target){
  }
  dlg.showModal()
 }
-function workReset(){selectedWork='';workSearch='';workFilter='all';workPage='Việc của tôi'}
+function workReset(){projectFilter='all';unitFilter='all';selectedWork='';workSearch='';workFilter='all';workPage='Việc của tôi'}
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-work]');if(!el||workPending)return
  const a=el.dataset.work,k=el.dataset.key
@@ -133,6 +139,9 @@ document.addEventListener('click',e=>{
  else if(a==='exit'){preview=false;org=null;sandboxOrg=null;workReset();return openWork()}
  else if(a==='page'){workReset();workPage=k}
  else if(a==='detail')selectedWork=k
+ else if(a==='projectBoard'){workReset();workPage='Kanban';projectFilter=k}
+ else if(['projectCreate','projectUpdate','projectClose','projectLink','reportConfig','reportClose'].includes(a))return projectDialog(a,k)
+ else if(['periodXlsx','periodCsv','periodPrint'].includes(a))return periodicExport(a,k)
  else if(a==='refresh')return openWork()
  else return workDialog(a,k)
  render()

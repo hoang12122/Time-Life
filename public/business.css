@@ -29,3 +29,13 @@
 }
 
 .guideQueue{margin-top:14px;display:grid;gap:7px}.guideQueue button{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:12px;background:white;font-weight:400}.guideQueue button span{min-width:0;overflow-wrap:anywhere}.guideQueue button b,.guideQueue button span small{display:block}.guideQueue button>small{white-space:nowrap}
+
+.projectGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin:12px 0}
+.projectCard{border:1px solid #d7e3e0;border-radius:14px;padding:14px;min-width:0;background:#fff;color:#203e3b;overflow-wrap:anywhere}
+.projectCard h3{margin:8px 0}.projectCard progress,.kanbanTask progress{width:100%;height:8px;accent-color:#147c70}
+.kanbanBoard{display:grid;grid-template-columns:repeat(6,minmax(235px,1fr));overflow-x:auto;gap:12px;padding:4px 0 14px;overscroll-behavior-x:contain}
+.kanbanCol{background:#edf3f1;border:1px solid #dce6e3;border-radius:12px;padding:10px;min-height:180px;color:#203e3b}
+.kanbanCol h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+.kanbanTask{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;gap:6px;border:1px solid #d2e0dc;border-radius:10px;background:#fff;color:#203e3b;margin:0 0 9px;padding:12px;white-space:normal;overflow-wrap:anywhere}
+.kanbanTask:hover,.kanbanTask:focus-visible{outline:2px solid #147c70;outline-offset:-2px}.kanbanTask small{font-size:12px}
+.projectCard .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
