@@ -2,6 +2,16 @@
 
 Mỗi bản phát hành có nhánh riêng. Nhật ký ghi theo nhóm tính năng mới, cải tiến, sửa lỗi, kiểm thử và giới hạn còn lại. Ngày theo giờ Việt Nam.
 
+## [7.3.0] — 2026-12-24
+
+Nhánh `release/v7.3.0` từ V7.2.0. Chỉ triển khai Preview, giữ nguyên main.
+
+- Cộng đồng → Bảng tin. Đăng văn bản hoặc một ảnh JPEG, PNG, WebP đến 12 MB. Ảnh nén lại thành JPEG, lưu Blob riêng và kiểm tra quyền khi đọc. Chọn chỉ mình tôi, bạn bè, nhóm hoặc tổ chức có tư cách hoạt động (trừ khách). Bình luận, xóa bình luận, chia sẻ tham chiếu kèm lời nhắn trong phạm vi gốc. Xóa bài gốc gỡ cả lượt chia sẻ.
+- Doanh nghiệp → Ca & OT. Ca ngày thường giờ Việt Nam, mặc định 08–17 giờ nghỉ 12–13 giờ, tải 480 phút, trần OT 120 phút, ngưỡng tự duyệt 0 phút. Đây là giá trị mẫu có thể cấu hình. Quản lý trực tiếp duyệt. Người dùng tự đề nghị, rút, xác nhận tính lại và ghi phút thực tế. Không tự tính lương, cấp nghỉ bù hay đánh giá KPI.
+- Lời nhắc trong Hôm nay khi đang mở ứng dụng trong 60 phút sau ca, có việc và không bật chế độ yên lặng. Chọn nghỉ lưu trên thiết bị. Kiểm tra lịch cá nhân trên máy khi đề nghị và bắt đầu. Dữ liệu công ty được tải lại định kỳ, không có thông báo nền.
+- Giao việc theo phút, chia nhỏ hoặc liền mạch, SLA, một việc tiền nhiệm và việc con. Tính chuỗi phút còn lại, ưu tiên việc chặn, tách phần thiếu giờ. Không tự đổi hạn hay người nhận. Hệ số cho việc mới dựa trên 3–10 mẫu đã nghiệm thu có phút thực tế, giới hạn 0,75–2. Lý do đổi hạn lưu riêng.
+- Giới hạn: chưa hỗ trợ ca đêm, lịch nhiều múi giờ, tối ưu toàn danh mục hay tự xếp lịch reviewer. Kiểm thử tự động dùng dữ liệu mô phỏng, cần thử thêm trên điện thoại và dịch vụ thật.
+
 ## [7.2.0] — 2026-12-24
 
 Nhánh `release/v7.2.0` từ V7.1.0. Không cập nhật main hoặc production.

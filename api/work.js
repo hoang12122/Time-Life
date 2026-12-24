@@ -58,6 +58,7 @@ module.exports=async(req,res)=>{
  }
  if(b.action==='invite'&&o){ticket=o.id+'.'+randomBytes(16).toString('hex');b.digest=hash(ticket)}
  if(b.action==='create'&&list().filter(z=>z.members[0].id===id).length>=8)return res.status(400).json({error:'Mỗi tài khoản tạo tối đa 8 tổ chức.'})
+ if(['offerOT','rebalanceOT'].includes(b.action)&&list().some(other=>other.id!==o?.id&&other.overtime?.some(r=>r.by===id&&r.day===new Date(Date.now()+25200000).toISOString().slice(0,10)&&!['withdrawn','rejected'].includes(r.state))))return res.status(400).json({error:'Bạn đã có phiên OT ở tổ chức khác hôm nay.'})
  try{o=flow.apply(o,u,b)}catch(e){return res.status(400).json({error:e.message})}
  if(b.action==='create')orgs.push(o)
  if(Buffer.byteLength(JSON.stringify(o))>2800000)return res.status(400).json({error:'Tổ chức đã đạt hạn mức dữ liệu. Hãy liên hệ quản trị viên.'})
@@ -68,3 +69,5 @@ module.exports=async(req,res)=>{
  return res.json({current,uid:id,ticket,orgs:list().map(x=>({id:x.id,name:x.name}))})
  }catch(e){console.error(e.name);return res.status(409).json({error:'Không lưu được hoặc có người vừa cập nhật. Hãy làm mới và kiểm tra trước khi thử lại.'})}
 }
+
+module.exports.documents=documents

@@ -7,7 +7,7 @@ module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store')
  if(req.method!=='POST'||req.headers.origin!=='https://'+req.headers.host||!req.headers['content-type']?.startsWith('application/json'))return res.status(403).end()
  try{
- const {put,get}=await import('@vercel/blob'),key=prefix+'community/v1.json',b=req.body,a=b.action,now=Date.now(),day=Math.floor((now+25200000)/86400000),week=Math.floor((day+3)/7)
+ const blob=await import('@vercel/blob'),{put,get}=blob,key=prefix+'community/v1.json',b=req.body,a=b.action,now=Date.now(),day=Math.floor((now+25200000)/86400000),week=Math.floor((day+3)/7)
  const old=await get(key,{access:'private',useCache:false})
  const db=old?await new Response(old.stream).json():{users:[],sessions:[],posts:[],pairs:[],groups:[],messages:[]}
  const users=db.users,find=x=>users.find(u=>u.id===x),session=hash(req.cookies?.nh || 'none')
@@ -68,7 +68,30 @@ module.exports=async(req,res)=>{
  }
  await persist();return res.json(out)
  }
- const uid=me.id,t=find(b.target),friend=x=>me.friends.includes(x),pair=db.pairs.find(p=>p.id===b.target&&p.ids.includes(uid)),group=db.groups.find(g=>g.id===b.target&&g.members.includes(uid)),canRead=p=>p.by===uid||friend(p.by)
+ const uid=me.id,t=find(b.target),friend=x=>me.friends.includes(x),pair=db.pairs.find(p=>p.id===b.target&&p.ids.includes(uid)),group=db.groups.find(g=>g.id===b.target&&g.members.includes(uid))
+ const groups=db.groups.filter(g=>g.members.includes(uid))
+ let companies=[]
+ if(a!=='logout'){
+  try{
+   const {orgs}=await require('./work.js').documents(blob,prefix+'business/workspaces-v5.json')
+   companies=orgs.filter(o=>o.members.some(x=>x.id===uid&&x.active&&x.role<5)).map(({id,name})=>({id,name}))
+  }catch{if(b.space?.startsWith?.('org:'))fail('Chưa xác minh được thành viên doanh nghiệp.')}
+ }
+ const allowed=space=>groups.some(g=>'group:'+g.id===space)||companies.some(o=>'org:'+o.id===space)
+ const readable=p=>p&&(p.space==='private'?p.by===uid:!p.space||p.space==='friends'?p.by===uid||friend(p.by):allowed(p.space))
+ const original=p=>p.source?db.posts.find(x=>x.id===p.source&&!x.source):p
+ const canRead=p=>readable(p)&&readable(original(p))
+ const post=db.posts.find(x=>x.id===b.target&&canRead(x))
+ const imageKey=p=>prefix+'community/pictures/'+p.id+'.jpg'
+ let added,removed
+ if(a==='picture'){
+  if(!post||!original(post).picture)fail()
+  const source=await get(imageKey(original(post)),{access:'private',useCache:false})
+  if(!source)fail()
+  res.setHeader('Content-Type','image/jpeg');res.setHeader('X-Content-Type-Options','nosniff')
+  return res.send(Buffer.from(await new Response(source.stream).arrayBuffer()))
+ }
+
  if(a==='logout'){db.sessions=db.sessions.filter(s=>s.h!==session);cookie=''}
  else if(a==='profile'){
  me.name=valid(b.name,40);me.bio=clean(b.bio,160);me.goal=b.goal==='Làm cùng'?'Làm cùng':'Học cùng';me.provider=b.provider==='Google'?'Google':'Microsoft'
@@ -95,16 +118,44 @@ module.exports=async(req,res)=>{
  }else if(a==='message'){
  if(!group&&!friend(b.target))fail()
  db.messages.push({by:uid,to:b.target,text:valid(b.text,800),at:now})
- }else if(a==='post')db.posts.unshift({by:uid,id:id(),at:now,text:valid(b.text,800),emoji:{}})
- else if(a==='react'||a==='remove'){
- let p=db.posts.find(x=>x.id===b.target&&canRead(x));if(!p)fail()
- if(a==='remove'){if(p.by!==uid)fail();db.posts=db.posts.filter(x=>x!==p)}
- else{if(!['❤️','👍','🔥','👏','😂','😮'].includes(b.icon))fail();if(p.emoji[uid]===b.icon)delete p.emoji[uid];else p.emoji[uid]=b.icon}
+ }else if(a==='post'||a==='share'){
+  if(a==='share'&&(!post||post.space==='private'))fail()
+  const src=a==='share'?original(post):null,space=src?src.space||'friends':b.space||'friends'
+  if(!['private','friends'].includes(space)&&!allowed(space))fail()
+  if(src&&b.space&&b.space!==space)fail('Chỉ chia sẻ trong phạm vi gốc.')
+  const entry={id:id(),space,by:uid,at:now,text:clean(b.text,800),emoji:{},comments:[]}
+  if(src)entry.source=src.id
+  else if(b.image){
+   if(typeof b.image!=='string'||b.image.length>1800000||!/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(b.image))fail('Ảnh không hợp lệ hoặc quá lớn.')
+   const raw=Buffer.from(b.image.split(',')[1],'base64')
+   if(raw[0]!==255||raw[1]!==216)fail('Cần ảnh JPEG.')
+   const jpg=await require('sharp')(raw,{limitInputPixels:4000000}).rotate().resize({width:1600,height:1600,fit:'inside',withoutEnlargement:true}).jpeg({quality:82}).toBuffer()
+   await put(imageKey(entry),jpg,{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:'image/jpeg'})
+   added=entry;entry.picture=true
+  }
+  if(!src&&!entry.text&&!entry.picture)fail('Nhập nội dung hoặc chọn ảnh.')
+  db.posts.unshift(entry)
+ }else if(['comment','uncomment','react','remove'].includes(a)){
+  const p=post;if(!p)fail()
+  if(a==='comment'){
+   p.comments??=[]
+   if(p.comments.length>=150)fail('Đã đủ 150 bình luận.')
+   p.comments.push({id:id(),by:uid,at:now,text:valid(b.text,500)})
+  }else if(a==='uncomment'){
+   const c=p.comments?.find(x=>x.id===b.comment)
+   if(!c||c.by!==uid&&p.by!==uid)fail()
+   p.comments=p.comments.filter(x=>x!==c)
+  }else if(a==='remove'){
+   if(p.by!==uid)fail()
+   db.posts=db.posts.filter(x=>x!==p&&x.source!==p.id)
+   if(p.picture)removed=p
+  }else{if(!['❤️','👍','🔥','👏','😂','😮'].includes(b.icon))fail();if(p.emoji[uid]===b.icon)delete p.emoji[uid];else p.emoji[uid]=b.icon}
  }else if(!['login','signup','logout','read'].includes(a))fail()
- if(a!=='read')await persist()
+ if(a!=='read')try{await persist()}catch(e){if(added&&e.safe)await blob.del(imageKey(added)).catch(()=>{});throw e}
+ if(removed)await blob.del(imageKey(removed)).catch(()=>{})
  if(cookie!==undefined)res.setHeader('Set-Cookie','nh='+cookie+'; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age='+(cookie?604800:0))
  if(a==='logout')return res.json({me:null})
- const groups=db.groups.filter(g=>g.members.includes(uid)),people=users.filter(u=>u===me||friend(u.id)||me.requests.includes(u.id)||u.requests.includes(uid)||groups.some(g=>g.members.includes(u.id))||u.handle===clean(b.search,24).toLowerCase()).map(u=>({id:u.id,name:u.name,handle:u.handle,bio:u.bio,goal:u.goal,avatar:u.avatar,pending:u.requests.includes(uid),score:(friend(u.id)||u===me)?10*new Set(db.pairs.filter(p=>p.week===week&&p.ids.includes(u.id)).map(p=>p.day)).size:0}))
- res.json({me:{twoStep:!!me.mfa,remaining:me.mfa?.recovery.length||0,id:uid,provider:me.provider,friends:me.friends,requests:me.requests},people,groups,pairs:db.pairs.filter(p=>p.ids.includes(uid)),posts:db.posts.filter(canRead).slice(0,80).map(p=>({...p,emoji:Object.values(p.emoji),mine:p.emoji[uid]})),messages:db.messages.filter(m=>m.by===uid||m.to===uid||groups.some(g=>g.id===m.to)).slice(-300)})
+ const people=users.filter(u=>u===me||friend(u.id)||me.requests.includes(u.id)||u.requests.includes(uid)||groups.some(g=>g.members.includes(u.id))||u.handle===clean(b.search,24).toLowerCase()).map(u=>({id:u.id,name:u.name,handle:u.handle,bio:u.bio,goal:u.goal,avatar:u.avatar,pending:u.requests.includes(uid),score:(friend(u.id)||u===me)?10*new Set(db.pairs.filter(p=>p.week===week&&p.ids.includes(u.id)).map(p=>p.day)).size:0}))
+ res.json({me:{twoStep:!!me.mfa,remaining:me.mfa?.recovery.length||0,id:uid,provider:me.provider,friends:me.friends,requests:me.requests},people,groups,companies,pairs:db.pairs.filter(p=>p.ids.includes(uid)),posts:db.posts.filter(canRead).slice(0,80).map(p=>{const src=original(p);return {...p,author:find(p.by)?.name,comments:(p.comments||[]).map(c=>({...c,author:find(c.by)?.name})),shared:p.source?{author:find(src.by)?.name,text:src.text}:null,picture:!!src.picture,emoji:Object.values(p.emoji),mine:p.emoji[uid]}}),messages:db.messages.filter(m=>m.by===uid||m.to===uid||groups.some(g=>g.id===m.to)).slice(-300)})
  }catch(e){if(!e.safe)console.error(e.name);res.status(400).json({error:e.safe?e.message:'Dữ liệu đang thay đổi hoặc dịch vụ chưa sẵn sàng. Hãy tải lại.'})}
 }

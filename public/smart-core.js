@@ -42,7 +42,7 @@ const Smart=(()=>{
    ;(p||t).goal=b.goal
   }else if(b.action==='planTask'){
    check(t&&t.from===id&&t.state<4)
-   const start=date(b.start),hours=number(b.hours,2000),project=o.projects?.find(x=>x.id===t.project)
+   const start=date(b.start),hours=b.estimate_minutes!=null?number(b.estimate_minutes,120000)/60:number(b.hours,2000),project=o.projects?.find(x=>x.id===t.project)
    check(start<=t.due&&(!project||start>=project.start),'Kiểm tra ngày bắt đầu và thời gian dự án.')
    const after=b.after||''
    if(after){
@@ -59,7 +59,7 @@ const Smart=(()=>{
      for(const y of o.tasks)if(y.parent===key&&y.state!==5)stack.push(y.id)
     }
    }
-   Object.assign(t,{start,hours,after,updated:now})
+   Object.assign(t,{start,hours,estimate_minutes:Math.round(hours*60),after,updated:now})
    t.history.push({by:id,at:now,label:'Kế hoạch · '+hours+' giờ từ '+start,note:after?'Sau #'+o.tasks.find(x=>x.id===after).num:''})
   }else{
    const r=o.periodicReports?.find(x=>x.id===b.target)

@@ -1,4 +1,4 @@
-# Nhịp ngày V7.2.0 · Time-Life
+# Nhịp ngày V7.3.0 · Time-Life
 
 > Good for you, Manage time, Good for live
 
@@ -85,3 +85,6 @@ Vào Doanh nghiệp → Thử giao việc mẫu hoặc đăng nhập. Dự án, 
 
 ## V7.2.0 · Lịch phối hợp và điều hành
 Xem [hướng dẫn V7.2.0](CHANGELOG.md). Để thử nhanh, chọn Doanh nghiệp → Thử giao việc mẫu. Chuyển vai trò sang Giám đốc để xem Điều hành, sang Nhân viên để thử Lịch 7 ngày → Hiện việc công ty. Các thay đổi trong tổ chức mẫu không ghi vào máy chủ.
+
+## V7.3.0 · Ca làm, OT và bảng tin
+Mở Cộng đồng → Bảng tin để đăng ảnh và bình luận. Mở Doanh nghiệp → Ca & OT để xem chính sách ca, đề nghị tự nguyện và phê duyệt. Xem [nhật ký](CHANGELOG.md) để biết điều kiện, dữ liệu và giới hạn.

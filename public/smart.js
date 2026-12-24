@@ -7,7 +7,7 @@ function goalLinks(k){
 }
 function taskPlan(t){
  const before=org.tasks.find(x=>x.id===t.after)
- return '<div class="smNote">'+(t.start?'Từ '+localDay(t.start)+' · '+t.hours+' giờ dự kiến':'Chưa ước tính giờ')+(t.after?'<p>'+(t.blocked?'Chờ nghiệm thu':'Đã đáp ứng')+' · '+(before?wb('#'+before.num+' '+before.title,'detail',before.id):'Việc ngoài phạm vi')+'</p>':'')+(goalTitle(t)?'<p>OKR · '+esc(goalTitle(t))+'</p>':'')+(t.from===staffId&&t.state<4?'<div class="line">'+smBtn('Kế hoạch & phụ thuộc','planTask',t.id)+smBtn('Liên kết OKR','linkGoal',t.id)+'</div>':'')+'</div>'
+ return '<div class="smNote">'+(t.start?'Từ '+localDay(t.start)+' · '+Coord.duration(t)+' phút dự kiến':t.estimate_minutes?Coord.duration(t)+' phút dự kiến':'Chưa ước tính giờ')+(t.after?'<p>'+(t.blocked?'Chờ nghiệm thu':'Đã đáp ứng')+' · '+(before?wb('#'+before.num+' '+before.title,'detail',before.id):'Việc ngoài phạm vi')+'</p>':'')+(goalTitle(t)?'<p>OKR · '+esc(goalTitle(t))+'</p>':'')+(t.from===staffId&&t.state<4?'<div class="line">'+smBtn('Kế hoạch & phụ thuộc','planTask',t.id)+smBtn('Liên kết OKR','linkGoal',t.id)+'</div>':'')+'</div>'
 }
 function gantt(){
  const projects=org.projects.filter(p=>projectFilter==='all'||p.id===projectFilter)
@@ -43,7 +43,7 @@ function smartDialog(op,key){
  let html='',title='',action=op
  if(op==='mark'){action='milestone';title='Xác nhận thay đổi mốc';html=esc(p.marks.find(m=>m.id===mark).title)}
  if(op==='milestone'){title='Thêm mốc triển khai';html=input('title','Tên mốc','text','','maxlength=100')+input('due','Ngày dự kiến','date',p.due,'min="'+p.start+'" max="'+p.due+'"')}
- if(op==='planTask'){title='Kế hoạch thực hiện';html=input('start','Ngày bắt đầu','date',t.start||t.due,'max="'+t.due+'"')+input('hours','Giờ công trực tiếp dự kiến','number',t.hours||1,'min=1 max=2000')+smPick('after','Chờ nghiệm thu việc',[['','Không phụ thuộc'],...org.tasks.filter(x=>t.project&&x.project===t.project&&x.id!==t.id&&x.state!==5&&x.due<=t.due).map(x=>[x.id,'#'+x.num+' '+x.title+' · '+localDay(x.due)])],t.after)+'<small>Mỗi việc chọn một việc trước trong cùng dự án. Ngày bắt đầu phải từ hạn việc trước trở đi.</small>'}
+ if(op==='planTask'){title='Kế hoạch thực hiện';html=input('start','Ngày bắt đầu','date',t.start||t.due,'max="'+t.due+'"')+input('estimate_minutes','Phút công trực tiếp dự kiến','number',t.estimate_minutes||Math.ceil((t.hours||1)*60),'min=1 max=120000')+smPick('after','Chờ nghiệm thu việc',[['','Không phụ thuộc'],...org.tasks.filter(x=>t.project&&x.project===t.project&&x.id!==t.id&&x.state!==5&&x.due<=t.due).map(x=>[x.id,'#'+x.num+' '+x.title+' · '+localDay(x.due)])],t.after)+'<small>Mỗi việc chọn một việc trước trong cùng dự án. Ngày bắt đầu phải từ hạn việc trước trở đi.</small>'}
  if(op==='linkGoal'){title='Liên kết OKR';html=smPick('goal','Mục tiêu',[['','Gỡ liên kết'],...org.okrs.filter(k=>!k.closed).map(k=>[k.id,k.title])],(p||t).goal)}
  if(op==='capacity'){title='Giờ khả dụng · '+staffName(target);html=input('hours','Số giờ mỗi 7 ngày','number',staff(target).capacity||40,'min=1 max=80')}
  if(op==='sendReport'||op==='reviewReport'){title=op==='sendReport'?'Trình báo cáo theo tuyến quản lý':'Phản hồi báo cáo';html=(op==='reviewReport'?smPick('decision','Quyết định',[['approve','Duyệt'],['return','Trả lại để giải trình']]):'<p>Chia sẻ số liệu đã chốt và giải trình với các cấp quản lý trực tiếp.</p>')+'<label>Ý kiến<textarea name="note" required maxlength="500"></textarea></label>'}
@@ -73,16 +73,30 @@ function mixBuild(items,skipped=new Set()){
  const prefs=guidePrefs(),rest=lifePrefs().rest,entries=planEntries(),n=planNow()
  const available=(d,s)=>!skipped.has(d)&&!rest[d]&&[s,s+29].every(v=>inShift(prefs,d-week,planTime(v),guideSlots)&&inShift({...prefs,mode:'calendar'},d-week,planTime(v),guideSlots)&&!(prefs.pause<prefs.resume&&planTime(v)>=prefs.pause&&planTime(v)<prefs.resume))
  const busy=(d,s)=>entries.some(x=>x.day===d&&Math.abs(x.start-s)<30)
- const pinned=[],conflicts=[],used=new Set()
+ const pinned=[],conflicts=[],used=new Set(),result=[],queue=[]
+ const span=t=>t.splittable===false?Math.max(30,Math.ceil(t.minutes/30)*30):30
+ const fits=(item,d,s)=>{
+  const length=span(item),reserved=[...pinned,...result].filter(x=>x.day===d)
+  if(d-week>=5||s+length>1260||item.start&&item.start>fmt(d)||reserved.reduce((v,x)=>v+span(x.item),0)+length>item.shift.cap)return false
+  for(let z=s;z<s+length;z+=30)if(!Coord.on(item.shift,z)||!Coord.on(item.shift,z+29)||!available(d,z)||busy(d,z)||reserved.some(x=>x.start<=z&&x.start+span(x.item)>z))return false
+  return true
+ }
  for(const x of mixRead().filter(x=>x&&Number.isInteger(x.day)&&x.day>=week&&x.day<week+7&&Number.isInteger(x.start)&&x.start>=420&&x.start<1260&&x.start%30===0)){
   const item=items.find(t=>t.id===x.id&&t.org===x.org)
   if(!item)continue
   const row={...x,item}
-  if(!available(x.day,x.start)||busy(x.day,x.start)||item.start&&item.start>fmt(x.day)||pinned.some(y=>y.day===x.day&&y.start===x.start)){conflicts.push(row);continue}
+  if(!fits(item,x.day,x.start)||x.length&&x.length!==span(item)){conflicts.push(row);continue}
   pinned.push(row);used.add(item.id)
  }
- const draft=Smart.slots({items:items.filter(t=>!used.has(t.id)),week,now:n.nowDay,minute:n.nowMinute,available,busy:(d,s)=>busy(d,s)||pinned.some(x=>x.day===d&&x.start===s)})
- return {pinned,conflicts,...draft}
+ for(const item of items.filter(t=>!used.has(t.id)).sort(Coord.compare)){
+  let placed=false
+  for(let d=Math.max(week,n.nowDay);d<week+5&&!placed;d++)for(let s=420;s<1260;s+=30){
+   if(d===n.nowDay&&s<n.nowMinute||!fits(item,d,s))continue
+   result.push({item,day:d,start:s,length:span(item)});placed=true;break
+  }
+  if(!placed)queue.push(item)
+ }
+ return {pinned,conflicts,result,queue}
 }
 async function mixRefresh(){
  const el=$('#mixBody'),key=mixKey(),w=week
@@ -97,9 +111,9 @@ async function mixRefresh(){
   node.innerHTML=m.pinned.filter(x=>x.day===Number(node.dataset.mixday)).sort((a,b)=>a.start-b.start).map(x=>'<small class="mixInline">'+planTime(x.start)+' · '+esc(x.item.title)+'</small>').join('')
  }
  el._items=items;el._mix=m
- const row=(x,label,op)=>'<div class="row"><span><b>'+date(x.day)+' · '+planTime(x.start)+' – '+planTime(x.start+30)+'</b><br>'+esc(x.item.title)+'<br><small>'+esc(x.item.name)+' · Hạn '+localDay(x.item.due)+(fmt(x.day)>x.item.due?' · Sau hạn':'')+' · '+label+'</small></span><div>'+smBtn('Mở việc','mixOpen',x.item.id)+smBtn(op==='mixPin'?'Xác nhận':'Bỏ phiên',op,x.item.id)+'</div></div>'
+ const row=(x,label,op)=>'<div class="row"><span><b>'+date(x.day)+' · '+planTime(x.start)+' – '+planTime(x.start+(x.length||30))+'</b><br>'+esc(x.item.title)+'<br><small>'+esc(x.item.name)+' · Hạn '+localDay(x.item.due)+(fmt(x.day)>x.item.due?' · Sau hạn':'')+' · '+label+'</small></span><div>'+smBtn('Mở việc','mixOpen',x.item.id)+smBtn(op==='mixPin'?'Xác nhận':'Bỏ phiên',op,x.item.id)+'</div></div>'
  const plans=planEntries().filter(e=>e.day>=week&&e.day<week+7)
- el.innerHTML='<p>Gợi ý một phiên 30 phút cho mỗi việc có thể xử lý trong tuần. Giữ nguyên giờ học, nghỉ, ngày nghỉ đã chọn và phiên cá nhân. Xác nhận chỉ lưu trên thiết bị này.</p>'+smBtn('Cài đặt ca','mixSettings')+smBtn('Cập nhật','mixReload')+m.conflicts.map(x=>row(x,'Trùng lịch hoặc đổi ca','mixDrop')).join('')+
+ el.innerHTML='<p>Gợi ý phiên đầu trong tuần, giữ nguyên khối với việc không thể chia. Giữ nguyên giờ học, nghỉ, ngày nghỉ đã chọn và phiên cá nhân. Xác nhận chỉ lưu trên thiết bị này.</p>'+smBtn('Cài đặt ca','mixSettings')+smBtn('Cập nhật','mixReload')+m.conflicts.map(x=>row(x,'Trùng lịch hoặc đổi ca','mixDrop')).join('')+
  [...m.pinned.map(x=>({...x,kept:true})),...m.result,...plans.map(x=>({...x,personal:true}))].sort((a,b)=>a.day-b.day||a.start-b.start).map(x=>x.personal?'<p class="smNote">'+date(x.day)+' · '+planTime(x.start)+' · Cá nhân · '+esc(x.title)+'</p>':row(x,x.kept?'Đã giữ giờ':'Gợi ý',x.kept?'mixDrop':'mixPin')).join('')+(m.queue.length?'<p class="late">Chưa có giờ phù hợp trong tuần</p>'+m.queue.map(t=>smBtn(t.title,'mixOpen',t.id)).join(''):'')+(!items.length?'<p>Không có việc công ty cần xử lý.</p>':'')
  }catch{if(el.isConnected)el.innerHTML=smBtn('Chưa tải được lịch · Thử lại','mixReload')}
 }
@@ -119,8 +133,8 @@ document.addEventListener('click',e=>{
    const before=box._mix.result.find(x=>x.item.id===key),scope=mixKey()
    const fresh=preview?W.agenda(sandboxOrg,staffId).sort(W.rank(businessDay())):(await lifeRequest('agenda')).items
    const next=mixBuild(fresh,await mixProtected()).result.find(x=>x.item.id===key)
-   if(!before||scope!==mixKey()||next?.day!==before.day||next.start!==before.start)throw Error('Lịch đã thay đổi. Hãy cập nhật trước khi xác nhận.')
-   saved.push({id:key,org:item.org,day:before.day,start:before.start})
+   if(!before||scope!==mixKey()||next?.day!==before.day||next.start!==before.start||next.length!==before.length)throw Error('Lịch đã thay đổi. Hãy cập nhật trước khi xác nhận.')
+   saved.push({id:key,org:item.org,day:before.day,start:before.start,length:before.length})
   }
   localStorage.setItem(mixKey(),JSON.stringify(saved));await mixRefresh()
  })
