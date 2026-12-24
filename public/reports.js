@@ -1,11 +1,12 @@
 let reportResult=null,reportSeq=0
 const reportDate=(d)=>d||'—',rateText=v=>v===null?'—':v+'%'
-function periodDefaults(){return {start:fmt(mon(today)),end:fmt(today)}}
+const reportBounds=kind=>kind==='personal'&&file?['2027-01-01','2028-12-31']:null
+function periodDefaults(kind){return Reports.preset(businessDay(),1,reportBounds(kind))}
 function reportView(kind){
  reportResult=null;reportSeq++
- const p=periodDefaults(),business=kind==='business'
+ const p=periodDefaults(kind),business=kind==='business',bounds=reportBounds(kind),dateLimits=bounds?'min="'+bounds[0]+'" max="'+bounds[1]+'"':''
  return '<section class="card reportCard" data-report-kind="'+kind+'"><div class="line"><div><h1>Báo cáo '+(business?'doanh nghiệp':'cá nhân')+'</h1><small>'+(business?esc(org.name)+' · '+esc(staffName(staffId))+(preview?' · Bản mẫu':''):(file?esc(file.name):'Dữ liệu trên thiết bị này'))+'</small></div></div>'
- +'<div class="line reportPresets">'+['Hôm nay','Tuần này','Tháng này','Tháng trước'].map((k,i)=>'<button type="button" data-report="period'+i+'">'+k+'</button>').join('')+'</div><div class="reportFilters">'+input('rstart','Từ ngày','date',p.start).replace('name="rstart"','id="rstart"')+input('rend','Đến ngày','date',p.end).replace('name="rend"','id="rend"')+(business?'<label>Lọc theo ngày<select id="rkey">'+opts([['due','Hạn hoàn thành'],['created','Ngày giao'],['done','Ngày nghiệm thu']],'due')+'</select></label><label>Người nhận<select id="rperson">'+opts([['all','Tất cả trong phạm vi'],...org.members.map(m=>[m.id,m.name+' · '+m.unit])],'all')+'</select></label><label>Đơn vị<select id="runit">'+opts([['all','Tất cả đơn vị'],...Array.from(new Set(org.members.map(m=>m.unit))).map(u=>['unit:'+u,u])],'all')+'</select></label><label>Trạng thái<select id="rstate">'+opts([['all','Tất cả'],['late','Quá hạn'],...W.states.map((s,i)=>[i,s])],'all')+'</select></label>':'')+'</div><div class="line"><button class="primary" type="button" data-report="generate">Xem báo cáo</button></div><p id="reportStatus" role="status" class="muted">'+(business?'Trạng thái hiện tại của những việc thỏa điều kiện lọc. Đã tính cả việc con.':'Tổng hợp checklist theo ngày và nhiệm vụ có hạn trong kỳ.')+'</p><div id="reportOutput"></div></section>'
+ +'<div class="line reportPresets">'+['Hôm nay','Tuần này','Tháng này','Tháng trước'].map((k,i)=>'<button type="button" data-report="period'+i+'">'+k+'</button>').join('')+'</div><div class="reportFilters">'+input('rstart','Từ ngày','date',p.start,dateLimits).replace('name="rstart"','id="rstart"')+input('rend','Đến ngày','date',p.end,dateLimits).replace('name="rend"','id="rend"')+(business?'<label>Lọc theo ngày<select id="rkey">'+opts([['due','Hạn hoàn thành'],['created','Ngày giao'],['done','Ngày nghiệm thu']],'due')+'</select></label><label>Người nhận<select id="rperson">'+opts([['all','Tất cả trong phạm vi'],...org.members.map(m=>[m.id,m.name+' · '+m.unit])],'all')+'</select></label><label>Đơn vị<select id="runit">'+opts([['all','Tất cả đơn vị'],...Array.from(new Set(org.members.map(m=>m.unit))).map(u=>['unit:'+u,u])],'all')+'</select></label><label>Trạng thái<select id="rstate">'+opts([['all','Tất cả'],['late','Quá hạn'],...W.states.map((s,i)=>[i,s])],'all')+'</select></label>':'')+'</div><div class="line"><button class="primary" type="button" data-report="generate">Xem báo cáo</button></div><p id="reportStatus" role="status" class="muted">'+(business?'Trạng thái hiện tại của những việc thỏa điều kiện lọc. Đã tính cả việc con.':'Tổng hợp checklist theo ngày và nhiệm vụ có hạn trong kỳ.'+(bounds?' Bảng tính hỗ trợ 2027–2028; các mốc nhanh giới hạn trong kỳ có dữ liệu.':''))+'</p><div id="reportOutput"></div></section>'
 }
 function reportTable(rows,limit=300){
  return '<div class="scroll reportTable"><table><thead><tr>'+rows[0].map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.slice(1,limit+1).map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+(rows.length>limit+1?'<small>Đang xem '+limit+' dòng đầu. File xuất gồm toàn bộ '+(rows.length-1)+' dòng.</small>':'')
@@ -13,9 +14,9 @@ function reportTable(rows,limit=300){
 function reportStats(a){return '<div class="stats reportStats">'+a.map(([k,v])=>'<div>'+esc(k)+'<strong>'+esc(v)+'</strong></div>').join('')+'</div>'}
 function summaryRows(title,source,a,b,stats,notes){return [['Chỉ tiêu','Giá trị'],['Báo cáo',title],['Nguồn',source],['Từ ngày',a],['Đến ngày',b],['Xuất lúc (VN)',Reports.iso(Date.now())+' '+timeNow()],...stats,['Ghi chú',notes]]}
 async function generateReport(){
- const target=$('.reportCard'),kind=target.dataset.reportKind,a=$('#rstart').value,b=$('#rend').value,[lo,hi]=Reports.period(a,b)
+ const target=$('.reportCard'),kind=target.dataset.reportKind,a=$('#rstart').value,b=$('#rend').value
  const seq=++reportSeq,sourceFile=file,account=social.me?.id,orgId=org?.id,member=staffId
- $('#reportOutput').innerHTML='';reportResult=null;$('#reportStatus').textContent='Đang tổng hợp báo cáo…'
+ $('#reportOutput').innerHTML='';reportResult=null;const [lo,hi]=Reports.period(a,b);$('#reportStatus').textContent='Đang tổng hợp báo cáo…'
  let sheets,stats,notes,title,source
  if(kind==='business'){
   const person=$('#rperson').value,unit=$('#runit').value,state=$('#rstate').value,key=$('#rkey').value
@@ -56,16 +57,15 @@ function downloadReportFile(data,type,ext){
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
 }
 function reportPrint(r){
- const article=document.createElement('section');article.id='printedReport'
+ $('#printedReport')?.remove();const article=document.createElement('section');article.id='printedReport'
  article.innerHTML='<h1>NHỊP NGÀY · '+esc(r.title)+'</h1><p>'+esc(r.source)+' · '+esc(r.a)+' – '+esc(r.b)+'</p><p>'+esc(r.notes)+'</p>'+reportStats(r.stats)+r.sheets.slice(1).map(s=>'<h2>'+esc(s.name)+'</h2>'+reportTable(s.rows,Infinity)).join('')
  document.body.append(article);const cleanup=()=>article.remove();window.addEventListener('afterprint',cleanup,{once:true});try{window.print()}finally{setTimeout(cleanup,60000)}
 }
 document.addEventListener('click',e=>{
  const k=e.target.closest('[data-report]')?.dataset.report;if(!k||busy)return
  if(k.startsWith('period')){
-  const d=new Date(fmt(today)+'T00:00:00Z'),m=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1),prev=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-1,1),f=t=>new Date(t).toISOString().slice(0,10)
-  const [a,b]=[[fmt(today),fmt(today)],[fmt(mon(today)),fmt(today)],[f(m),fmt(today)],[f(prev),f(m-86400000)]][+k.slice(6)]
-  $('#rstart').value=a;$('#rend').value=b;reportResult=null;$('#reportOutput').innerHTML='';$('#reportStatus').textContent='Bấm Xem báo cáo để cập nhật.';return
+  const {start:a,end:b}=Reports.preset(businessDay(),+k.slice(6),reportBounds($('.reportCard').dataset.reportKind))
+  $('#rstart').value=a;$('#rend').value=b;reportResult=null;$('#reportOutput').innerHTML='';$('#reportStatus').textContent='Kỳ đã chọn: '+a+' – '+b+'. Bấm Xem báo cáo để cập nhật.';return
  }
  if(k==='generate')return run(async()=>{try{await generateReport()}catch(e){if($('#reportStatus'))$('#reportStatus').textContent=e.message;throw e}})
  if(!reportResult)return

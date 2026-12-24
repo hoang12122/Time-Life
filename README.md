@@ -1,4 +1,4 @@
-# Nhịp ngày V6.0 · Time-Life
+# Nhịp ngày V6.0.1 · Time-Life
 
 > Good for you, Manage time, Good for live
 
@@ -46,7 +46,7 @@ Không đưa file bảng tính cá nhân, token, OTP secret, file .env hay dữ 
 - Doanh nghiệp → Báo cáo → chọn kỳ và bộ lọc → Xem báo cáo. Chỉ xuất công việc đã được API cấp quyền xem.
 - In / Lưu PDF mở hộp thoại in của hệ điều hành hoặc trình duyệt; chọn Lưu dưới dạng PDF nếu có.
 - Khi chưa đăng nhập hoặc chưa kết nối bảng tính, dữ liệu cá nhân ở chế độ thử lưu cục bộ. Bản mẫu doanh nghiệp không lưu vào máy chủ. Bảng tính kết nối thật cần OAuth, checklist mẫu hỗ trợ 2027–2028.
-- Bản V6.0 không tự động gửi báo cáo, không thay đổi bảng tính để xuất báo cáo.
+- Bản V6.0.1 không tự động gửi báo cáo, không thay đổi bảng tính để xuất báo cáo.
 
 ## Kiểm thử
 

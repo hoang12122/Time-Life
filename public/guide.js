@@ -2,7 +2,10 @@ let guideSlots=null,guideSeq=0,guideManual=null,guideChoice='',guideLast='',guid
 function inShift(p,i,time,slots){
  if(p.mode==='off'||i<0||i>6)return false
  const [h,m]=time.split(':').map(Number)
- const work=slots?slots[i*48+(2*h+Math.floor(m/30)-(i<5?12:14)+48)%48]==='Công việc':i<5&&time>='06:30'&&time<'18:30'
+ const slot=2*h+Math.floor(m/30),first=i<5?12:14
+ // Calendars start at 06:00 weekdays, 07:00 weekends. Early hours belong to the preceding schedule day.
+ const previousStart=i-1<5?12:14,prev=i-1,idx=slot>=first?i*48+slot-first:prev<0?-1:prev*48+slot+48-previousStart
+ const work=slots?idx>=0&&idx<336&&(slot>=first||idx<(prev+1)*48)&&slots[idx]==='Công việc':i<5&&time>='06:30'&&time<'18:30'
  if(p.mode==='calendar')return work
  const window=time>=p.start&&time<p.end&&!(p.pause<p.resume&&time>=p.pause&&time<p.resume)
  return window&&(p.mode==='custom'?p.days.includes(String(i)):work)
@@ -10,7 +13,7 @@ function inShift(p,i,time,slots){
 const guideUser=()=>preview?staffId:social.me?.id
 function guidePrefs(){
  const key='nh-shift:'+guideUser()
- return {mode:'auto',start:'08:00',end:'17:00',pause:'12:00',resume:'13:00',days:['0','1','2','3','4'],...JSON.parse(localStorage.getItem(key)||'{}'),key}
+ return {mode:'auto',start:'08:00',end:'17:00',pause:'12:00',resume:'13:00',days:['0','1','2','3','4'],...LocalState.shift(localStorage.getItem(key)),key}
 }
 function guideSettings(){
  const p=guidePrefs()
@@ -32,7 +35,7 @@ async function refreshGuide(){
  if(guideMode!==key){guideManual=null;guideChoice='';guideMode=key}
  const settings=guideButton('settings','Tùy chỉnh'),draw=html=>{if(el.innerHTML!==html&&el._html!==html||!el.innerHTML){el.innerHTML=html;el._html=html}}
  const bar=s=>'<div class="line gbar">'+s+settings+'</div>'
- if(!auto&&!guideManual){draw(bar(guideButton('show',preview?'Xem việc mẫu':'Xem việc cơ quan')));return}
+ if(!auto&&!guideManual){el._items=[];guideLast='';draw(bar(guideButton('show',preview?'Xem việc mẫu':'Xem việc cơ quan')));return}
  if(!el.innerHTML)draw(bar('Đang xem việc cần xử lý…'))
  let items
  try{
@@ -42,10 +45,10 @@ async function refreshGuide(){
  const data=await r.json();if(!r.ok||data.uid!==id)throw Error()
  items=data.items
  }
- }catch{if(seq===guideSeq)draw(bar(guideButton('show','Chưa tải được việc · Thử lại')));return}
+ }catch{if(seq===guideSeq){el._items=[];guideLast='';draw(bar(guideButton('show','Chưa tải được việc · Thử lại')))};return}
  if(seq!==guideSeq||id!==guideUser()||!el.isConnected||document.hidden)return
  const hide=guideButton('hide',auto?'Ẩn hôm nay':'Thu gọn')
- if(!items.length){draw(bar('Chưa có việc cần xử lý. '+hide));return}
+ if(!items.length){el._items=[];guideLast='';draw(bar('Chưa có việc cần xử lý. '+hide));return}
  const index=Math.max(0,items.findIndex(x=>x.id===guideChoice)),t=items[index]
  guideLast=t.id
  const due=t.due<now?'Quá hạn từ '+localDay(t.due):t.due===now?'Hạn hôm nay':t.due===fmt(day+1)?'Hạn ngày mai':'Hạn '+localDay(t.due)
@@ -68,8 +71,7 @@ else{
  function guideTick(){
  if(document.hidden){refreshGuide();return}
  if(busy||dlg.open||tab!==0)return
- const d=num(businessDay())
- if(today!==d){const follow=day===today;today=d;if(follow&&(!file||mon(d)===week)){day=d;return run(reload)}}
+ if(syncToday())return run(reload)
  refreshGuide()
  }
  setInterval(guideTick,30000)

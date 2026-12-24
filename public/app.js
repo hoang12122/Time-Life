@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),body=$('#body'),msg=$('#msg'),dlg=$('dialog'),form=$('#form'),esc=v=>String(v??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';'),days=['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy','Chủ nhật'],tabs=['Hôm nay','Lịch 7 ngày','Checklist','Nhiệm vụ','Môn học','Lưu trữ','Cộng đồng'],cats=['Ngủ','Sinh hoạt','Công việc','Học trên trường','Tự học','Thể thao','Nghỉ ngơi','Cá nhân','Bài tập'],colors=['#e0e4fa','#e8edf2','#dcebfa','#e9ddf8','#fff0c4','#ddf1d8','#d9f1eb','#f9e0ee','#fce3b9'],habits=['Ngủ đủ','Ăn uống','Vận động','Công việc','Học trường','Tự học / bài tập','Nghỉ ngơi','Chuẩn bị mai'],states=['','Hoàn thành','Chưa hoàn thành','Không áp dụng'],types=['Bài tập và lịch thi','Công việc và dự án','Kế hoạch tự học'],cfg='Cấu hình và hướng dẫn',check='Checklist hằng ngày',courses='Danh mục môn học',ex='Ngoại lệ lịch',fmt=n=>new Date((n-25569)*86400000).toISOString().slice(0,10),date=n=>fmt(n).split('-').reverse().join('/'),num=s=>Math.round(Date.parse(s)/86400000+25569);let today=Math.floor((Date.now()+7*3600000)/86400000)+25569,mon=n=>n-((n+5)%7),letter=i=>String.fromCharCode(65+i);
-let auth,file,tab=0,day=today,week=mon(day),busy=false,mode='',blocks=[],log=[],tasks=[],subjects=[],health=[],status='',metrics=[],view=0,rows=[],demo=JSON.parse(localStorage.sample3||'{"logs":{},"subjects":["Tiếng Anh","Kỹ năng viết","Tin học","Quản trị","Kinh tế"],"tasks":[],"off":{}}');
+let auth,file,tab=0,day=today,week=mon(day),busy=false,mode='',blocks=[],log=[],tasks=[],subjects=[],health=[],status='',metrics=[],view=0,rows=[],demo=LocalState.sample(localStorage.getItem("sample3"));
 const btn=(txt,a,cl='')=>'<button class="'+cl+'" data-a="'+a+'">'+esc(txt)+'</button>',options=(arr,val)=>arr.map(x=>'<option value="'+esc(x)+'" '+(x===val?'selected':'')+'>'+esc(x||'Chưa đánh giá')+'</option>').join(''),save=()=>localStorage.sample3=JSON.stringify(demo);
 function tell(s,err=false){msg.className=err?'bad':'';msg.textContent=s}
 async function run(fn){if(busy)return;busy=true;try{await fn()}catch(e){tell(e.message,true);if(dlg.open&&$('#error'))$('#error').textContent=e.message}finally{busy=false}}
@@ -29,7 +29,7 @@ async function reload(){
  if(tab===7)return openWork()
  if(tab===8)return render()
  if(tab===6){try{await api('read');return showSocial()}catch(e){showSocial();throw e}}if(tab===5)return render();
- if(!file){week=mon(day);log=demo.logs[day]||Array(8).fill('');subjects=demo.subjects;tasks=demo.tasks;guideSlots=null;makeBlocks();return render()}
+ if(!file){week=mon(day);log=Array.from({length:8},(_,i)=>states.includes(demo.logs[day]?.[i])?demo.logs[day][i]:'');subjects=demo.subjects;tasks=demo.tasks;guideSlots=null;makeBlocks();return render()}
  tell('Đang đọc bảng tính…');
  if(tab<2){
  const config=await read(cfg,'C6:C9');week=Number(config[1][0]);mode=config[2][0];view=config[0][0];if(!week)throw Error('Chọn ngày xem tuần trong Excel.');
@@ -70,7 +70,9 @@ async function openFile(){
 function modal(title,html,fn){form.innerHTML='<h2>'+title+'</h2>'+html+'<p id="error" role="alert" style="color:#982b23"></p><div class="line">'+btn('Hủy','close')+'<button class="primary" type="submit">Lưu</button></div>';form.querySelector('[data-a]').type='button';form.onsubmit=e=>{e.preventDefault();run(async()=>{await fn(Object.fromEntries(new FormData(form)));dlg.close();await reload()})};dlg.showModal()}
 function input(name,label,type='text',value='',extra=''){return '<label>'+label+'<input name="'+name+'" type="'+type+'" value="'+esc(value)+'" required '+extra+'></label>'}
 async function navigate(d){if(file&&tab!==2&&mon(d)!==week){if(!confirm('Thay đổi tuần đang xem trên mọi thiết bị?'))return render();await write(cfg,'C6',[[view]],[[d]])}day=d;await reload()}
+function syncToday(){const next=num(businessDay());if(next===today)return false;const follow=day===today;today=next;if(follow&&(!file||mon(next)===week)){day=next;return true}return false}
 async function act(a){
+ if(/^t\d$/.test(a)||a==='now'||a==='prev'||a==='next'||a.startsWith('date'))syncToday()
  if(a==='close')return dlg.close();
  if(a==='now')return navigate(today)
  if(a.startsWith('date'))return navigate(+a.slice(4))
@@ -114,7 +116,7 @@ async function act(a){
 }
 document.addEventListener('click',e=>{let a=e.target.closest('[data-a]')?.dataset.a;if(a)run(()=>act(a))});
 $('#connect').onclick=()=>run(()=>act('t5'));
-body.onchange=e=>{const el=e.target;if(busy){render();return}run(async()=>{if(el.id==='day'&&el.value)return navigate(num(el.value));if(el.dataset.i!=null){let i=+el.dataset.i;
+body.onchange=e=>{const el=e.target;if(el.id!=='day'&&el.dataset.i==null)return;if(busy){el.value=el.id==='day'?fmt(day):log?.[+el.dataset.i]||'';return}run(async()=>{if(el.id==='day'&&el.value)return navigate(num(el.value));if(el.dataset.i!=null){let i=+el.dataset.i;
  try{await setHabit(i,el.value)}catch(err){el.value=log[i];throw err}}})};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 run(async()=>{await reload();try{await api('read')}catch{}refreshGuide();await startMicrosoft()});

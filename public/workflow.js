@@ -2,17 +2,18 @@ const Workflow=(()=>{
 const roles=['Quản trị tổ chức','Giám đốc','Trưởng phòng','Tổ trưởng','Nhân viên','Khách'],states=['Chờ nhận','Đang làm','Chờ duyệt','Cần bổ sung','Đã duyệt','Đã hủy'],levels=['Bình thường','Cao','Khẩn']
 const uid=()=>crypto.randomUUID(),need=(ok,msg='Bạn không có quyền thực hiện thao tác này.')=>{if(!ok)throw Error(msg)}
 const str=(v,n,optional=false)=>{need(typeof v==='string'&&v.length<=n&&(optional||v.trim()),'Kiểm tra nội dung và độ dài trường nhập.');return v.trim()}
-function above(o,manager,id){
- for(let i=0;i<6;i++){let m=o.members.find(x=>x.id===id&&x.active);if(!m?.boss)return false;if(m.boss===manager)return true;id=m.boss}
+function above(o,manager,id,includeInactive=false){
+ for(let i=0;i<6;i++){let m=o.members.find(x=>x.id===id&&(includeInactive||x.active));if(!m?.boss)return false;if(m.boss===manager)return true;id=m.boss}
  return false
 }
 function scope(o,user){
  const m=o.members.find(x=>x.id===user&&x.active);need(m)
- const tasks=o.tasks.filter(t=>t.to===user||t.from===user||above(o,user,t.to))
+ const tasks=o.tasks.filter(t=>t.to===user||t.from===user||above(o,user,t.to)||(t.state>=4&&above(o,user,t.to,true)))
  const members=o.members.filter(x=>x.id===user||m.role===0||above(o,user,x.id)||above(o,x.id,user)||tasks.some(t=>[t.from,t.to].includes(x.id)))
  return {id:o.id,name:o.name,version:o.version,members,tasks,invites:m.role===0?o.invites.map(({digest,...i})=>i):[],audit:m.role===0?o.audit.slice(-80):[]}
 }
 const weights=['Thông thường','Quan trọng','Rất quan trọng']
+const enumIndex=(v,list)=>{if(typeof v==='string'&&/^\d+$/.test(v))v=Number(v);need(Number.isInteger(v)&&v>=0&&v<list.length,'Mức ưu tiên hoặc quan trọng không hợp lệ.');return v}
 function score(t,day){
  const left=(Date.parse(t.due)-Date.parse(day))/86400000
  return t.priority*30+(t.importance??0)*25+(left<0?50:left===0?40:left===1?25:left<=3?10:0)+(t.state===3?5:0)
@@ -69,15 +70,15 @@ function apply(o,u,b,now=Date.now()){
  if(create){
  need(me.role<4&&to&&to.role<5&&above(o,by,to.id),'Chỉ được giao cho nhân viên thuộc nhánh cấp dưới.')
  if(b.target)need(task&&task.to===by&&[1,3].includes(task.state)&&b.due<=task.due,'Hãy nhận việc trước, hạn việc con không được vượt hạn việc cha.')
- const priority=Number(b.priority);need(levels[priority])
- t={id:uid(),num:o.tasks.length+1,title:str(b.title,120),detail:str(b.detail||'',1600,true),due:date(b.due),priority,importance:Number(b.importance??0),from:by,to:to.id,parent:task?.id||'',state:0,percent:0,history:[],created:now}
- need(weights[t.importance]);o.tasks.push(t)
+ const priority=enumIndex(b.priority,levels),importance=enumIndex(b.importance??0,weights)
+ t={id:uid(),num:o.tasks.length+1,title:str(b.title,120),detail:str(b.detail||'',1600,true),due:date(b.due),priority,importance,from:by,to:to.id,parent:task?.id||'',state:0,percent:0,history:[],created:now}
+ o.tasks.push(t)
  }else need(t&&(t.from===by||t.to===by||above(o,by,t.to)))
  const owner=t.from===by,worker=t.to===by,children=o.tasks.filter(x=>x.parent===t.id&&x.state!==5),active=children.some(x=>x.state!==4)
  let note=str(b.note||'',1200,true),label=''
  switch(action){
  case 'assign':label='Giao cho @'+to.handle+' · hạn '+t.due;break
- case 'classify':need(owner&&t.state<4&&levels[+b.priority]&&weights[+b.importance]);t.priority=+b.priority;t.importance=+b.importance;label='Ưu tiên '+levels[t.priority]+' · '+weights[t.importance];break
+ case 'classify':need(owner&&t.state<4);const priorityNew=enumIndex(b.priority,levels),importanceNew=enumIndex(b.importance,weights);t.priority=priorityNew;t.importance=importanceNew;label='Ưu tiên '+levels[t.priority]+' · '+weights[t.importance];break
  case 'take':need(worker&&t.state===0);t.state=1;label='Nhận việc';break
  case 'update':need(worker&&[1,3].includes(t.state));need(Number.isInteger(+b.percent)&&+b.percent>=0&&+b.percent<100,'Tiến độ từ 0 đến 99%.');t.percent=+b.percent;t.state=1;label='Cập nhật '+t.percent+'%';break
  case 'submit':need(worker&&[1,3].includes(t.state));need(!active,'Cần duyệt xong việc con trước khi trình cấp trên.');need(note,'Nhập kết quả thực hiện.');t.state=2;t.percent=99;label='Trình kết quả';break
