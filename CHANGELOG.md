@@ -2,6 +2,30 @@
 
 Mỗi bản phát hành có nhánh riêng. Nhật ký ghi theo nhóm tính năng mới, cải tiến, sửa lỗi, kiểm thử và giới hạn còn lại. Ngày theo giờ Việt Nam.
 
+## [6.0.1] — 2026-12-24
+
+Nhánh: `release/v6.0.1`
+
+### Sửa lỗi
+- Gợi ý công việc trước 06:00/07:00 lấy đúng ngày lịch trước đó; không hiển thị sai từ cuối ngày hoặc tuần chưa đọc.
+- Khi gợi ý rỗng, ẩn hoặc lỗi kết nối, xóa dữ liệu gợi ý cũ khỏi các nút điều hướng.
+- Tính ngày hiện tại theo giờ Việt Nam khi chuyển màn hình và chọn kỳ báo cáo, kể cả mở ứng dụng qua nửa đêm.
+- Báo cáo cá nhân kết nối bảng tính giới hạn kỳ trong vùng 2027–2028 của mẫu; chọn kỳ nhanh không vượt vùng dữ liệu, kể cả năm nhuận.
+- Xóa kết quả xuất cũ trước khi kiểm tra lại kỳ; thay đổi bộ lọc trong lúc tải không làm vẽ lại toàn bộ màn hình, kết quả quá hạn theo bộ lọc bị bỏ qua.
+- Giữ công việc đã đóng của nhân viên tạm ngừng trong báo cáo cấp quản lý có quyền; người ngoài nhánh vẫn không có quyền xem, không thể giao việc mới cho thành viên tạm ngừng.
+- Kiểm tra ưu tiên và mức quan trọng theo số nguyên trong danh mục, từ chối giá trị trống hoặc sai kiểu khi cập nhật; tránh cập nhật nửa chừng.
+- Không lỗi khởi động vì dữ liệu tùy chọn trên trình duyệt bị hỏng. Phục hồi phần hợp lệ của dữ liệu mẫu và đồng hồ.
+- Cập nhật bộ nhớ đệm PWA, loại bỏ cache bản cũ; không xử lý dự phòng offline cho đường dẫn API.
+
+### Kiểm thử
+- Bổ sung `test-patch.cjs` cho dữ liệu trình duyệt lỗi, lịch qua nửa đêm, giao thời giữa ngày thường và cuối tuần, giới hạn kỳ, năm nhuận, phân quyền lịch sử, kiểm tra ưu tiên.
+- Chạy lại các kiểm thử cũ về báo cáo, giao việc, phân quyền và MFA khi build.
+- Giữ nguyên cấu trúc dữ liệu backend và bảng tính V2.0. Không di chuyển cơ sở dữ liệu.
+
+### Triển khai
+- Bản sửa lỗi độc lập trên nhánh release/v6.0.1; không merge main.
+- Build preview trên Vercel trước khi phát hành production. Kiểm tra đồng bộ OAuth thật cần tài khoản và bảng tính được cấp quyền.
+
 ## [6.0.0] — 2026-12-24
 
 Nhánh: `release/v6.0.0`
