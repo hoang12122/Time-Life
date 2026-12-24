@@ -4,6 +4,13 @@ const Reports=(()=>{
  const fromSerial=n=>new Date((n-25569)*86400000).toISOString().slice(0,10)
  const valid=s=>typeof s==='string'&&/^20\d\d-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s
  function period(a,b){if(!valid(a)||!valid(b)||a>b||serial(b)-serial(a)>730)throw Error('Chọn khoảng ngày hợp lệ, tối đa 731 ngày.');return [serial(a),serial(b)]}
+ function preset(now,index,bounds){
+  if(!valid(now))throw Error('Ngày báo cáo không hợp lệ.')
+  const d=new Date(now+'T00:00:00Z'),m=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1),prev=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-1,1),f=t=>new Date(t).toISOString().slice(0,10),s=serial(now)
+  let [a,b]=[[now,now],[fromSerial(s-((s+5)%7)),now],[f(m),now],[f(prev),f(m-86400000)]][index]
+  if(bounds){const [min,max]=bounds;if(b<min)a=b=min;else if(a>max)a=b=max;else{a=a<min?min:a;b=b>max?max:b}}
+  return {start:a,end:b}
+ }
  const range=(s,a,b)=>valid(s)&&s>=a&&s<=b
  function team(tasks,a,b,now,assignee='all',status='all',key='due'){
   period(a,b)
@@ -19,6 +26,6 @@ const Reports=(()=>{
  }
  const safeCsv=x=>'"'+String(x??'').replace(/^(?:[\s\uFEFF]*[=+@-]|[\t\r\n])/,"'$&").replaceAll('"','""')+'"'
  const csv=rows=>'\uFEFF'+rows.map(r=>r.map(safeCsv).join(',')).join('\r\n')
- return {iso,serial,fromSerial,valid,period,team,personal,csv}
+ return {iso,serial,fromSerial,valid,period,preset,team,personal,csv}
 })()
 if(typeof module!=='undefined')module.exports=Reports

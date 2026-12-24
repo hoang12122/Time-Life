@@ -1,4 +1,4 @@
-const key='nhip-v9';
-self.addEventListener('install',e=>e.waitUntil(caches.open(key).then(c=>c.addAll(['/','/providers.js','/workflow.js','/guide.js','/report-core.js','/xlsx-export.js','/reports.js','/business.js','/business.css','/connect.js','/security.js','/social.js','/daily.js','/daily.css','/style.css','/app.js','/login.js','/icon.png','/small.png','/manifest.webmanifest'])).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(Promise.all([self.clients.claim(),...['n1','n3','nhip-v4','nhip-v5','nhip-v6','nhip-v7','nhip-v8'].map(k=>caches.delete(k))])));
-self.addEventListener('fetch',e=>{if(new URL(e.request.url).origin===location.origin&&e.request.method==='GET')e.respondWith(fetch(e.request).catch(()=>caches.open(key).then(c=>c.match(e.request,{ignoreSearch:true}))))})
+const key='nhip-v10';
+self.addEventListener('install',e=>e.waitUntil(caches.open(key).then(c=>c.addAll(['/','/providers.js','/workflow.js','/guide.js','/report-core.js','/xlsx-export.js','/reports.js','/business.js','/business.css','/connect.js','/storage-state.js','/security.js','/social.js','/daily.js','/daily.css','/style.css','/app.js','/login.js','/icon.png','/small.png','/manifest.webmanifest'])).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(Promise.all([self.clients.claim(),...['n1','n3','nhip-v4','nhip-v5','nhip-v6','nhip-v7','nhip-v8','nhip-v9'].map(k=>caches.delete(k))])));
+self.addEventListener('fetch',e=>{if(new URL(e.request.url).origin===location.origin&&e.request.method==='GET'&&!new URL(e.request.url).pathname.startsWith('/api/'))e.respondWith(fetch(e.request).catch(()=>caches.open(key).then(c=>c.match(e.request,{ignoreSearch:true}))))})

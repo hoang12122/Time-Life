@@ -1,11 +1,11 @@
-let timer=JSON.parse(localStorage.focusClock||'null'),toastTimeout,filters='',taskView='Tất cả'
+let timer=LocalState.clock(localStorage.getItem('focusClock')),toastTimeout,filters='',taskView='Tất cả'
 const timeNow=()=>new Date(Date.now()+25200000).toISOString().slice(11,16)
 const labels=['Ngủ đủ giấc','Ăn uống','Vận động','Công việc','Học trên trường','Tự học và bài tập','Nghỉ ngơi','Chuẩn bị ngày mai']
 function todayPanel(){
  const count=log?.filter(x=>x===states[1]).length||0,goal=log?.filter(x=>x!==states[3]).length||0,rate=goal?Math.round(count*100/goal):0
  const selected=day===today
  const weekbar=days.map((name,i)=>{let d=week+i;return '<button class="'+(day===d?'picked':'')+(d===today?' real':'')+'" data-a="date'+d+'" aria-label="'+name+' '+date(d)+'" aria-pressed="'+(d===day)+'"><small>'+['T2','T3','T4','T5','T6','T7','CN'][i]+'</small><b>'+Number(fmt(d).slice(-2))+'</b></button>'}).join('')
- const agenda=blocks[day-week].map(b=>{const [time,...rest]=String(b.label).split('\n'),[start,end]=time.split(/\s*[–-]\s*/),now=timeNow(),live=selected&&end&&(end<start?now>=start||now<end:now>=start&&now<end)
+ const agenda=(blocks[day-week]||[]).map(b=>{const [time,...rest]=String(b.label).split('\n'),[start,end]=time.split(/\s*[–-]\s*/),now=timeNow(),live=selected&&end&&(end<start?now>=start||now<end:now>=start&&now<end)
  return '<div class="slot '+(live?'live':'')+'" style="--tint:'+b.color+'"><time>'+esc(start)+'<small>'+esc(end)+'</small></time><div class="track"></div><div class="what">'+(live?'<small>ĐANG DIỄN RA</small>':'')+esc(rest.join('\n')||time)+'</div></div>'}).join('')
  const checks=log?log.map((x,i)=>'<div class="habit '+(x===states[1]?'checked':'')+'"><button data-a="tick'+i+'" aria-pressed="'+(x===states[1])+'"><span>'+(x===states[1]?'✓':x===states[3]?'–':'')+'</span>'+labels[i]+'</button><label class="more">'+esc(x===states[3]?'Bỏ qua':x===states[2]?'Chưa xong':'•••')+'<select aria-label="Trạng thái '+labels[i]+'" data-i="'+i+'">'+options(states,x)+'</select></label></div>').join(''):'<p>Checklist áp dụng cho năm 2027–2028.</p>'
  const heading=(!goal?'Ngày nghỉ':count===goal?'Trọn vẹn một ngày!':count===0?'Bắt đầu từ một việc nhỏ':rate>=75?'Sắp đến đích rồi!':rate>=50?'Đã qua nửa chặng đường':'Bạn đang tiến bộ')
