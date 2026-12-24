@@ -36,8 +36,8 @@ async function loadPlanner(reset=true){
   const after=await read(cfg,'C7:C9')
   if(JSON.stringify(before)!==JSON.stringify(after))throw Error('Tuần hoặc chế độ lịch đã thay đổi. Hãy tải lại kế hoạch.')
  }else{
-  slots=Planner.sampleSlots(w,demo.off,planUseOff);if(planSpan===2)slots.push(...Planner.sampleSlots(w+7,demo.off,planUseOff))
-  list=demo.tasks.map((r,i)=>r[3]===types[1]?null:planTask('local:'+i,r[0],r[1],r[2],r[6],r[7],!!r[5]))
+  slots=Coordinator.slots(w,planSpan*7,v8Schedule(),demo.subjects,demo.off,planUseOff,lifePrefs().rest)
+  list=demo.tasks.map((r,i)=>planTask('local:'+i,r[0],r[1],r[2],r[6],r[7],!!r[5]))
  }
  slots=await bridgeSlots(slots)
  if(scope!==planKey()||tab!==9)throw Error('Nguồn lịch đã thay đổi. Hãy mở lại kế hoạch.')
@@ -74,7 +74,7 @@ document.addEventListener('click',e=>{
   if(op==='prev'||op==='next'){if(file)return;planSpan=1;planWeek+=(op==='prev'?-7:7);await loadPlanner();return render()}
   if(op==='reload'){return reload()}
   if(!planReady||planScope!==planKey())throw Error('Tải lại kế hoạch trước khi thao tác.')
-  if(op==='generate'||op==='generate14'){planSpan=op==='generate14'&&!file?2:1;try{await loadPlanner()}catch(err){render();throw err};const r=Planner.generate({tasks:planTasks,slots:planSlots,entries:planEntries(),cap:planCap,rankMode:lifePrefs().rank,...planNow()});planDraft=r.proposed;planRemaining=r.remaining;return render()}
+  if(op==='generate'||op==='generate14'){planSpan=op==='generate14'&&!file?2:1;try{await loadPlanner()}catch(err){render();throw err};const r=Planner.generate({tasks:planTasks,slots:planSlots,entries:planEntries(),cap:planCap,strictDeadline:true,rankMode:lifePrefs().rank,...planNow()});planDraft=r.proposed;planRemaining=r.remaining;return render()}
   if(op==='skip'){const skipped=planDraft.splice(+index,1)[0];if(skipped){const r=planRemaining.find(x=>x.key===skipped.key);if(r)r.minutes+=skipped.effort;else planRemaining.push({key:skipped.key,title:skipped.title,minutes:skipped.effort})}return render()}
   const entries=planEntries()
   if(op==='accept'){
@@ -92,7 +92,7 @@ document.addEventListener('click',e=>{
    try{await loadPlanner(false)}catch(err){render();throw err}
    const current=planEntries(),n=planNow(),task=planTasks.find(t=>t.key===item.key&&!t.done)
    if(JSON.stringify(current)!==signature||!task)throw Error('Phiên hoặc nhiệm vụ đã thay đổi. Hãy tải lại.')
-   const alt=planSlots.filter(s=>s.day!==item.day||s.start!==item.start).sort((a,b)=>a.day-b.day||a.start-b.start).find(s=>Planner.canUse(s,planSlots,current.filter(x=>x.id!==id),planCap,n.nowDay,n.nowMinute))
+   const alt=planSlots.filter(s=>s.day!==item.day||s.start!==item.start).sort((a,b)=>a.day-b.day||a.start-b.start).find(s=>(!item.due||s.day<=item.due)&&Planner.canUse(s,planSlots,current.filter(x=>x.id!==id),planCap,n.nowDay,n.nowMinute))
    if(!alt){render();throw Error('Không có khung phù hợp trong phạm vi đang xem. Giữ phiên cũ; thử tuần tiếp theo hoặc trao đổi về hạn.')}
    if(!confirm('Dời '+item.title+' sang '+date(alt.day)+' '+planTime(alt.start)+'–'+planTime(alt.start+30)+(item.due&&alt.day>item.due?' (sau hạn)':'')+'? Phiên cũ chỉ được thay thế khi xác nhận.'))return
    try{await loadPlanner(false)}catch(err){render();throw err}

@@ -8,6 +8,7 @@ const bridgeRange=(x,d)=>bridgeClock(Math.max(x.start,bridgeDay(d)))+'–'+(x.en
 const bridgeRead=async()=>{const id=guideUser();return id?(preview?[W.scope(sandboxOrg,id)]:(await lifeRequest('workdayRead')).views):[]}
 function bridgePersonal(first,last){
  const rows=[],entries=planEntries()
+ if(!file){for(let d=first;d<=last;d++){rows.push(...Coordinator.personal(d,v8Schedule(),demo.subjects,demo.off,!!demo.off[d]&&entries.some(e=>e.day===d&&e.state==='planned'&&e.start>=1140&&e.start<1290)));for(const e of entries.filter(e=>e.day===d&&e.state==='planned'))rows.push({start:Bridge.absolute(d,e.start),end:Bridge.absolute(d,e.start+30),title:e.title,kind:'focus',id:e.id})}return rows}
  for(let d=first-1;d<=last;d++){
   let list=blocks[d-week]
   if(!list&&!file)list=((d-mon(d))<5?wd:we).map(([r,end,time,c,title])=>({label:time+'\n'+(c===3?(demo.off[d]?'Nghỉ ngơi / giải trí':demo.subjects[d-mon(d)]||title):title),color:colors[c===3&&demo.off[d]?6:c]}))
@@ -22,6 +23,7 @@ async function bridgeSlots(slots){
  return Bridge.freeSlots(slots,Bridge.work(views,id,Math.min(...slots.map(s=>s.day)),Math.max(...slots.map(s=>s.day))))
 }
 function bridgeRender(views,known=true){
+ if(tab===0)v8Timeline(views,known)
  const el=$('#bridgePanel')
  if(!el||![0,1].includes(tab))return
  const first=tab===1?week:day,last=tab===1?week+6:day,id=guideUser(),work=Bridge.work(views,id,first,last),personal=bridgePersonal(first,last)

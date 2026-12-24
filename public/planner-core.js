@@ -36,15 +36,15 @@ const Planner=(()=>{
  }
  function rank(task,nowDay){
   const left=task.due?task.due-nowDay:Infinity
-  return (left<0?60:left===0?50:left===1?35:left<=3?20:left<=7?8:0)+task.priority*10+task.goal*5
+  return (typeof module!=='undefined'?require('./coordinator-core.js'):Coordinator).priority(task,nowDay)
  }
- function generate({tasks,slots,entries,cap,nowDay,nowMinute,rankMode='deadline'}){
+ function generate({tasks,slots,entries,cap,nowDay,nowMinute,rankMode='deadline',strictDeadline=false}){
   const active=entries.filter(validEntry),queue=tasks.filter(t=>t.key&&t.title&&Number.isFinite(t.minutes)&&t.minutes>0&&!t.done).map(t=>({...t,left:remaining(t,active,nowDay,nowMinute)}))
     .sort((a,b)=>(rankMode==='balanced'?rank(b,nowDay)-rank(a,nowDay):0)||(a.due||Infinity)-(b.due||Infinity)||b.priority-a.priority||b.goal-a.goal||a.key.localeCompare(b.key))
   const proposed=[]
   for(const slot of slots.slice().sort((a,b)=>a.day-b.day||a.start-b.start)){
-   const task=queue.find(t=>t.left>0)
-   if(!task)break
+   const task=queue.find(t=>t.left>0&&(!strictDeadline||!t.due||slot.day<=t.due))
+   if(!task)continue
    if(!canUse(slot,slots,[...active,...proposed],cap,nowDay,nowMinute))continue
    const effort=Math.min(30,task.left);task.left-=effort
    proposed.push({...slot,key:task.key,title:task.title,effort,state:'planned',due:task.due,id:slot.day+'-'+slot.start+'-'+task.key})

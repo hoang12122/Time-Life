@@ -23,7 +23,7 @@ const run=code=>vm.runInContext(code,context),wait=()=>new Promise(r=>setImmedia
  const html=fs.readFileSync('public/index.html','utf8')
  for(const [,name] of html.matchAll(/<script src="\/([^"]+)"/g)){if(['login.js','providers.js'].includes(name))continue;run(fs.readFileSync('public/'+name,'utf8'))}
  await wait()
- assert.match(el('#body').innerHTML,/Lịch trong ngày/)
+ assert.match(el('#v8Timeline').innerHTML,/Lịch trong ngày/)
  await run("act('t10')");assert.match(el('#body').innerHTML,/Mục tiêu cá nhân/)
  await run("act('t11')");assert.match(el('#body').innerHTML,/Thông báo/)
  await run("act('t12')");assert.match(el('#body').innerHTML,/Trợ lý lập lịch/)

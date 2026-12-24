@@ -1,0 +1,108 @@
+name: V8 native alpha build (no release)
+on:
+  workflow_dispatch:
+    inputs:
+      preview_origin:
+        description: 'Exact HTTPS Vercel preview origin; blank = offline'
+        required: false
+        type: string
+  push:
+    branches: ['release/v8.0.0-alpha.1']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch the exact release commit (SHA-1 or SHA-256)
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${#GITHUB_SHA}" in
+            64) algorithm=sha256 ;;
+            40) algorithm=sha1 ;;
+            *) echo "Unexpected commit format"; exit 1 ;;
+          esac
+          git init --quiet --object-format="$algorithm"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          (
+            auth="$(printf '%s' "x-access-token:$GH_READ_TOKEN" | base64 | tr -d '\n')"
+            export GIT_CONFIG_COUNT=1
+            export GIT_CONFIG_KEY_0=http.extraHeader
+            export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+            git -c protocol.version=2 fetch --no-tags --depth=1 origin "$GITHUB_REF"
+          )
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(node -p "require('./package.json').version")" = "8.0.0-alpha.1"
+          git rev-parse HEAD
+      - name: Validate and generate local app
+        env:
+          NH_NATIVE_API: ${{ inputs.preview_origin }}
+        run: |
+          npm ci
+          npm test
+          cd mobile-v8
+          npm ci
+          npm run prepare:web
+          npx cap add android
+          npx cap sync android
+          node ../test-mobile-v8.cjs
+      - name: Compile Android test variant
+        run: |
+          cd mobile-v8/android
+          ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Android-alpha-internal-test
+          path: mobile-v8/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+  ios:
+    runs-on: macos-latest
+    steps:
+      - name: Fetch the exact release commit (SHA-1 or SHA-256)
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${#GITHUB_SHA}" in
+            64) algorithm=sha256 ;;
+            40) algorithm=sha1 ;;
+            *) echo "Unexpected commit format"; exit 1 ;;
+          esac
+          git init --quiet --object-format="$algorithm"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          (
+            auth="$(printf '%s' "x-access-token:$GH_READ_TOKEN" | base64 | tr -d '\n')"
+            export GIT_CONFIG_COUNT=1
+            export GIT_CONFIG_KEY_0=http.extraHeader
+            export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+            git -c protocol.version=2 fetch --no-tags --depth=1 origin "$GITHUB_REF"
+          )
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(node -p "require('./package.json').version")" = "8.0.0-alpha.1"
+          git rev-parse HEAD
+      - name: Generate local iOS app
+        env:
+          NH_NATIVE_API: ${{ inputs.preview_origin }}
+        run: |
+          npm ci
+          npm test
+          cd mobile-v8
+          npm ci
+          npm run prepare:web
+          npx cap add ios
+          npx cap sync ios
+          node ../test-mobile-v8.cjs
+      - name: Compile unsigned simulator app
+        run: |
+          cd mobile-v8/ios/App
+          if [ -d App.xcworkspace ]; then
+            xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+          else
+            xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+          fi

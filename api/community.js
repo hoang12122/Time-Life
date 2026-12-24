@@ -1,4 +1,4 @@
-const prefix=process.env.VERCEL_ENV==='preview'?'preview-v7/':''
+const prefix=process.env.VERCEL_ENV==='preview'?'preview-v8/':''
 const second=require('../lib/second.cjs')
 const {randomBytes,createHash,scryptSync,timingSafeEqual}=require('node:crypto')
 const id=()=>randomBytes(16).toString('hex'),hash=x=>createHash('sha256').update(x).digest('hex'),fail=(message='Không thể thực hiện yêu cầu này.')=>{throw Object.assign(Error(message),{safe:true})}

@@ -165,9 +165,9 @@ document.addEventListener('change',e=>{
 })
 document.addEventListener('input',e=>{if(e.target.id==='findWork'){workSearch=e.target.value;$('#workList').innerHTML=workList()}})
 function spaces(){
- const main=tab===7?7:tab===6?6:tab===4||school&&tab===3?4:0
- $('#spaces').innerHTML=[[0,'Cá nhân'],[4,'Học tập'],[6,'Cộng đồng'],[7,'Doanh nghiệp']].map(([i,n])=>btn(n,'t'+i,i===main?'active':'')).join('')
- const menu=main===0?[[0,'Hôm nay'],[1,'Lịch 7 ngày'],[2,'Checklist'],[3,'Nhiệm vụ'],[5,'Lưu trữ'],[8,'Báo cáo'],[9,'Kế hoạch'],[10,'Mục tiêu'],[12,'Trợ lý']]:main===4?[[4,'Môn học'],[3,'Bài tập & Tự học'],[1,'Lịch 7 ngày'],[9,'Kế hoạch'],[10,'Mục tiêu']]:[]
+ const main=[1,15,18].includes(tab)?1:[9,12,3].includes(tab)?9:[6,7,16].includes(tab)?16:[2,4,5,8,10,11,13,14].includes(tab)?14:0
+ $('#spaces').innerHTML=[[0,'Hôm nay','◷'],[1,'Lịch','▦'],[9,'Trợ lý','✧'],[16,'Kết nối','◎'],[14,'Cá nhân','●']].map(([i,n,icon])=>'<button data-a="t'+i+'" class="'+(i===main?'active':'')+'" aria-current="'+(i===main?'page':'false')+'"><span aria-hidden="true">'+icon+'</span>'+n+'</button>').join('')
+ const menu=main===1?[[1,'Lịch 7 ngày'],[15,'Lịch tháng'],[18,'Điều chỉnh / thực tế']]:main===9?[[9,'Kế hoạch'],[12,'Trợ lý'],[3,'Nhiệm vụ']]:main===16?[[16,'Tổng quan'],[6,'Cộng đồng'],[7,'Doanh nghiệp']]:main===14&&tab!==14?[[14,'Cá nhân']]:[]
  $('main>nav').innerHTML=menu.map(([i,n])=>btn(n,'t'+i,tab===i?'active':'')).join('')
 }
 

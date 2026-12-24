@@ -1,5 +1,5 @@
 const Life=require('../public/life-core.js'),flow=require('../public/workflow.js'),{createHash,randomBytes}=require('node:crypto')
-const prefix=process.env.VERCEL_ENV==='preview'?'preview-v7/':''
+const prefix=process.env.VERCEL_ENV==='preview'?'preview-v8/':''
 const hash=x=>createHash('sha256').update(x).digest('hex')
 let pool
 async function documents(blob,key){

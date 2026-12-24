@@ -1,3 +1,10 @@
+## V8.0.0-alpha.1 — chưa phát hành ổn định
+- Rà soát yêu cầu gốc và kiến trúc, thiết kế responsive trước code (docs/v8).
+- Timeline thống nhất, giữ form tuần, tháng, 5 điều hướng chung.
+- Lịch cơ sở/lặp/ngoại lệ/nhật ký actual, sức khỏe, bù đắp có xác nhận và tôn trọng hạn.
+- Native Capacitor local assets và CI nội bộ. Chưa nghiệm thu OAuth, thiết bị vật lý hoặc doanh nghiệp thật; không merge main.
+- Kiểm thử và giới hạn: docs/v8/04-BIEN_BAN_KIEM_THU_ALPHA.md.
+
 # Nhật ký cập nhật Time-Life
 
 Mỗi bản phát hành có nhánh riêng. Nhật ký ghi theo nhóm tính năng mới, cải tiến, sửa lỗi, kiểm thử và giới hạn còn lại. Ngày theo giờ Việt Nam.

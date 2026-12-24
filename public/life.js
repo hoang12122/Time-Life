@@ -13,13 +13,13 @@ function lifeAccount(){
  demo=LocalState.sample(localStorage.getItem(sampleKey()));planScope='';planReady=false;planDraft=[];lifeWork=[];lifeCloud=[];lifeLoaded='';lifeNoticeError='';lifeSyncStatus='';lifeConflict=false;lifeReminder={}
 }
 function lifeSnapshot(){
- return Life.snapshot({sample:LocalState.sample(localStorage.getItem(sampleKey())),plans:Planner.restore(localStorage.getItem(localPlanKey())),goals:lifeGoals(),prefs:lifePrefs()})
+ return Life.snapshot({sample:LocalState.sample(localStorage.getItem(sampleKey())),plans:Planner.restore(localStorage.getItem(localPlanKey())),goals:lifeGoals(),prefs:lifePrefs(),...(localStorage.getItem(lifeKey('schedule8'))?{schedule8:v8Schedule()}: {})})
 }
 function lifeApply(data){
  const clean=Life.snapshot(data)
  // The local account scope is separate from guest and all connected workbooks.
  localStorage.setItem(sampleKey(),JSON.stringify(clean.sample));demo=clean.sample
- localStorage.setItem(localPlanKey(),JSON.stringify(clean.plans));lifeSet('goals',clean.goals);lifeSet('prefs',clean.prefs);planDraft=[];planReady=false
+ localStorage.setItem(localPlanKey(),JSON.stringify(clean.plans));lifeSet('goals',clean.goals);lifeSet('prefs',clean.prefs);if(clean.schedule8)lifeSet('schedule8',clean.schedule8);else localStorage.removeItem(lifeKey('schedule8'));planDraft=[];planReady=false
 }
 async function lifeRequest(action,fields={}){
  const uid=lifeUid();if(uid==='guest')throw Error('Đăng nhập Nhịp ngày trước khi đồng bộ.')
@@ -172,8 +172,8 @@ setInterval(()=>{
 },45000)
 
 window.addEventListener('storage',e=>{
- if(![sampleKey(),localPlanKey(),lifeKey('goals'),lifeKey('prefs'),lifeKey('marks')].includes(e.key))return
+ if(![sampleKey(),localPlanKey(),lifeKey('goals'),lifeKey('prefs'),lifeKey('marks'),lifeKey('schedule8')].includes(e.key))return
  if(e.key===sampleKey())demo=LocalState.sample(localStorage.getItem(sampleKey()))
  planReady=false;planDraft=[]
- if(!busy&&!dlg.open&&!workPending&&!file&&[0,1,2,3,4,9,10,11,12,13].includes(tab))run(reload)
+ if(!busy&&!dlg.open&&!workPending&&!file&&[0,1,2,3,4,9,10,11,12,13,14,15,16,18].includes(tab))run(reload)
 })

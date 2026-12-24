@@ -30,7 +30,7 @@ const Life=(()=>{
   const plans=unique(list(x.plans,1500).map(entry))
   const goals=unique(list(x.goals,120).map(goal))
   const prefs={rest:dates(x.prefs.rest||{},v=>{need(typeof v==='boolean');return v}),quiet:!!x.prefs.quiet,lead:[15,30,60].includes(x.prefs.lead)?x.prefs.lead:30,rank:x.prefs.rank==='balanced'?'balanced':'deadline'}
-  return {sample:{logs,subjects,tasks,off},plans,goals,prefs}
+  return {sample:{logs,subjects,tasks,off},plans,goals,prefs,...(x.schedule8!==undefined?{schedule8:(typeof module!=='undefined'?require('./coordinator-core.js'):Coordinator).validate(x.schedule8)}:{})}
  }
  function syncDecision(base,local,remote){
   if(!remote)return base===null?'upload':'conflict'

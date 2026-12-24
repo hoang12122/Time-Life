@@ -5,7 +5,7 @@ if(process.argv.includes('--postgres')){
  const {PGlite}=require('@electric-sql/pglite')
  db=new PGlite()
 }else delete process.env.NH_DATABASE_URL
-const prefix=process.env.VERCEL_ENV==='preview'?'preview-v7/':''
+const prefix=process.env.VERCEL_ENV==='preview'?'preview-v8/':''
 const ids=['admin','manager','staff','guest']
 const account={users:ids.map(id=>({id,name:id,handle:id})),sessions:ids.map(uid=>({uid,h:createHash('sha256').update(uid).digest('hex'),until:Date.now()+90000}))}
 let state=null,rev=0

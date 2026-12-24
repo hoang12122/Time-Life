@@ -26,6 +26,7 @@ function makeBlocks(data,groups){let offset=0;blocks=days.map((_,i)=>(i<5?wd:we)
  offset+=len;return {r,end,label,color}
 }))}
 async function reload(){
+ if([14,15,16,18].includes(tab))return render()
  if(tab===7)return openWork()
  if(tab===8||tab===10||tab===13)return render()
  if(tab===11||tab===12){await lifeNoticeLoad();return render()}
@@ -48,6 +49,7 @@ function render(){
  lifeNoticeHeader();$('#connect').textContent=file?(file.google?'Google Sheets':'Excel Online'):'Lưu trữ';spaces();
  tell(file?'Đã đọc '+file.name+' · '+new Date().toLocaleTimeString('vi-VN')+' · '+(file.edit?'Cho phép ghi':'Chỉ đọc')+' · '+status:social.me?(lifeMeta().enabled?'Lịch cá nhân · Đã bật đồng bộ':'Lịch cá nhân · Lưu trên thiết bị'):'Dùng thử · Chỉ lưu trên thiết bị này');
  $('#notice').hidden=true;$('#clockChip').hidden=!timer||tab===0
+ if([14,15,16,18].includes(tab)){body.innerHTML=v8View();return}
  if(tab===7){tell(preview?'Bản mẫu · Chuyển vai trò để thử luồng giao việc. Dữ liệu chỉ tồn tại trong trang này.':social.me?'Không gian doanh nghiệp · '+(org?'Phiên bản '+org.version:'Chưa tham gia tổ chức'):'Đăng nhập để dùng dữ liệu thật hoặc thử với tổ chức mẫu.');body.innerHTML=workHome();return}
  if(tab===8){body.innerHTML=reportView('personal');return}
  if(tab===9){body.innerHTML=planView();return}
@@ -55,17 +57,17 @@ function render(){
  if(tab===11){body.innerHTML=lifeNoticeView();return}
  if(tab===12){body.innerHTML=lifeAssistantView();return}
  if(tab===13){body.innerHTML=lifeSyncView();return}
- if(tab===0){body.innerHTML=todayPanel()+mixPanel();mixRefresh();refreshWorkday();tickClock();return}
+ if(tab===0){body.innerHTML=todayPanel();v8Timeline([],!guideUser());refreshWorkday();tickClock();return}
  if(tab===6){body.innerHTML=community();feedImages();return}let h='<div class="line"><h1>'+[days[day-mon(day)]+', '+date(day),'Lịch 7 ngày','Checklist hằng ngày','Nhiệm vụ','Danh mục môn học','Lưu trữ'][tab]+'</h1><div class="line">'+(tab<3?calendar():'')+(tab<5?btn('Tải lại','refresh'):'')+'</div></div>';
  let answered=log?.filter(x=>states.slice(1,3).includes(x)).length||0,done=log?.filter(x=>x===states[1]).length||0,pct=answered?Math.round(done/answered*100)+'%':'—';
  if(tab===0||tab===2){h+='<div class="card"><h2>Thói quen · '+pct+'</h2>'+(log?'<progress value="'+done+'" max="'+(answered||1)+'"></progress>'+habits.map((v,i)=>'<div class="row"><span>'+v+'</span><select aria-label="'+v+'" data-i="'+i+'">'+options(states,log[i])+'</select></div>').join('')+'<small>Tỷ lệ chỉ tính các mục đã đánh giá và có áp dụng.</small>':'Ngày này nằm ngoài checklist 2027–2028.')+'</div>'+(tab===0?'</div>':'')}
  if(tab===1){
- h+='<div class="line">'+btn('‹ Tuần trước','prev')+'<b>'+date(week)+' – '+date(week+6)+'</b>'+btn('Tuần sau ›','next')+'</div><div class="scroll"><table><tr><th>Buổi</th><th>Khung giờ tham chiếu</th>'+days.map((d,i)=>'<th style="background:'+['#426585','#43877F','#bc6f31','#9a7625','#b25057','#826a58','#6b7299'][i]+'">'+d+'</th>').join('')+'</tr>';
- ['06:00–08:00','08:00–09:00','09:00–09:30','09:30–11:30','11:30–14:00','14:00–16:00','16:00–18:00','18:00–19:00','19:00–21:30','21:30–22:00','22:00–sáng'].forEach((time,k)=>{let period={0:[4,'Sáng'],4:[1,'Trưa'],5:[2,'Chiều'],7:[3,'Tối'],10:[1,'Đêm']}[k];h+='<tr>'+(period?'<td rowspan="'+period[0]+'">'+period[1]+'</td>':'')+'<td>'+time+'</td>'+blocks.map(list=>{const b=list.find(b=>b.r===k+5);return b?'<td class="block" style="background:'+b.color+'" rowspan="'+(b.end-b.r+1)+'">'+esc(b.label)+(b.r===6&&blocks.indexOf(list)<5?'<div data-mixday="'+(week+blocks.indexOf(list))+'"></div>':'')+'</td>':''}).join('')+'</tr>'});h+='</table></div><div class="line">'+btn('Đổi lịch','change')+(file?esc(mode)+' · '+esc(status)+btn('Xem đề xuất','propose')+btn('Xác nhận tuần','confirm','primary'):'')+'</div>'
+ h+='<div class="line">'+btn('‹ Tuần trước','prev')+'<b>'+date(week)+' – '+date(week+6)+'</b>'+btn('Tuần sau ›','next')+'</div><div class="scroll v8week"><table><tr><th>Buổi</th><th>Khung giờ tham chiếu</th>'+days.map((d,i)=>'<th style="background:'+['#426585','#43877F','#bc6f31','#9a7625','#b25057','#826a58','#6b7299'][i]+'">'+d+'</th>').join('')+'</tr>';
+ ['06:00–08:00','08:00–09:00','09:00–09:30','09:30–11:30','11:30–14:00','14:00–16:00','16:00–18:00','18:00–19:00','19:00–21:30','21:30–22:00','22:00–sáng'].forEach((time,k)=>{let period={0:[4,'Sáng'],4:[1,'Trưa'],5:[2,'Chiều'],7:[3,'Tối'],10:[1,'Đêm']}[k];h+='<tr>'+(period?'<td rowspan="'+period[0]+'">'+period[1]+'</td>':'')+'<td>'+time+'</td>'+blocks.map(list=>{const b=list.find(b=>b.r===k+5);return b?'<td class="block" style="background:'+b.color+'" rowspan="'+(b.end-b.r+1)+'">'+esc(b.label)+(!file?v8WeekChanges(week+blocks.indexOf(list),b):'')+(b.r===6&&blocks.indexOf(list)<5?'<div data-mixday="'+(week+blocks.indexOf(list))+'"></div>':'')+'</td>':''}).join('')+'</tr>'});h+='</table></div><div class="line">'+btn('Lịch tháng','t15')+btn('Điều chỉnh / thực tế',file?'change':'t18')+btn('Đổi lịch','change')+(file?esc(mode)+' · '+esc(status)+btn('Xem đề xuất','propose')+btn('Xác nhận tuần','confirm','primary'):'')+'</div>'
  }
  if(tab===3)h+='<div class="card"><div class="line"><input type="search" id="queryTask" aria-label="Tìm nhiệm vụ" placeholder="Tìm nhiệm vụ…" value="'+esc(filters)+'"><select aria-label="Nhóm nhiệm vụ" id="typeTask">'+options(['Tất cả',...types.filter((_,i)=>!school||i!==1)],taskView)+'</select>'+btn('＋ Thêm nhiệm vụ','add','primary')+'</div><div id="listTasks">'+taskPanel()+'</div></div>'
  if(tab===4)h+='<div class="card">'+btn('＋ Bài tập hoặc tự học','add','primary')+subjects.map((v,i)=>'<div class="row"><span>MH'+String(i+1).padStart(2,'0')+' &nbsp; '+esc(v||'Chưa đặt tên')+'</span>'+btn('Sửa','edit'+i)+'</div>').join('')+'</div>';
- if(tab===5)h+='<section class="card"><div class="line"><div><h2>Đồng bộ Nhịp ngày</h2><small>Lịch cá nhân, mục tiêu và phiên tập trung trên nhiều thiết bị</small></div>'+btn('Quản lý đồng bộ','t13','primary')+'</div></section>'+storage();body.innerHTML=h+(tab===1?'<div id="bridgePanel"></div>'+mixPanel():'');if(tab===1){mixRefresh();bridgeWeek()}
+ if(tab===5)h+='<section class="card"><div class="line"><div><h2>Đồng bộ Nhịp ngày</h2><small>Lịch cá nhân, mục tiêu và phiên tập trung trên nhiều thiết bị</small></div>'+btn('Quản lý đồng bộ','t13','primary')+'</div></section>'+(window.NH_NATIVE?'<section class="card"><h2>Đồng bộ bảng tính</h2><p>Chưa nghiệm thu OAuth Google/Microsoft trên native. Sử dụng web/PWA để kết nối; lịch riêng native vẫn lưu cục bộ.</p></section>':storage());body.innerHTML=h+(tab===1?'<div id="bridgePanel"></div>'+mixPanel():'');if(tab===1){mixRefresh();bridgeWeek()}
 }
 async function openFile(){
  file=null;const path=cloudPath().split('/').filter(Boolean).map(encodeURIComponent).join('/');
@@ -125,6 +127,6 @@ document.addEventListener('click',e=>{let a=e.target.closest('[data-a]')?.datase
 $('#connect').onclick=()=>run(()=>act('t5'));
 body.onchange=e=>{const el=e.target;if(el.id!=='day'&&el.dataset.i==null)return;if(busy){el.value=el.id==='day'?fmt(day):log?.[+el.dataset.i]||'';return}run(async()=>{if(el.id==='day'&&el.value)return navigate(num(el.value));if(el.dataset.i!=null){let i=+el.dataset.i;
  try{await setHabit(i,el.value)}catch(err){el.value=log[i];throw err}}})};
-if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
-run(async()=>{await reload();try{await api('read');if(social.me)await reload()}catch{}refreshWorkday();await startMicrosoft()});
+if(!window.NH_NATIVE&&'serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+run(async()=>{await reload();try{await api('read');if(social.me)await reload()}catch{}refreshWorkday();if(!window.NH_NATIVE)await startMicrosoft()});
 setInterval(()=>{if(file&&!document.hidden&&!dlg.open&&!busy&&tab<5&&document.activeElement===document.body)run(reload)},90000);

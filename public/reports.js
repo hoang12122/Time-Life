@@ -44,7 +44,10 @@ async function generateReport(){
   const r=Reports.personal(logs,habits)
   notes='Tỷ lệ = hoàn thành / (hoàn thành + chưa hoàn thành). Bỏ qua mục không áp dụng và chưa ghi nhận. Nhiệm vụ lọc theo hạn, trạng thái hiện tại nếu nguồn có lưu.'
   stats=[['Ngày trong kỳ',logs.length],['Hoàn thành',r.done],['Chưa hoàn thành',r.missed],['Không áp dụng',r.skip],['Chưa ghi nhận',r.blank],['Tỷ lệ hoàn thành',rateText(r.rate)],['Nhiệm vụ đến hạn',taskRows.length-1]]
+  const real=!file?v8Schedule().actual.filter(x=>x.day>=lo&&x.day<=hi):[]
+  if(!file){stats.push(['Phút thực tế đã ghi nhận',real.reduce((n,x)=>n+x.end-x.start,0)]);notes+=' Nhật ký thời gian thực tế là lớp riêng, không cộng trùng các phiên tập trung hoặc khung kế hoạch.'}
   sheets=[{name:'Tổng quan',rows:summaryRows(title,source,a,b,stats,notes)},{name:'Thói quen',rows:[['Thói quen','Hoàn thành','Chưa hoàn thành','Không áp dụng','Chưa ghi nhận','Tỷ lệ (%)'],...r.totals.map(x=>[x.name,x.done,x.missed,x.skip,x.blank,x.done+x.missed?Math.round(100*x.done/(x.done+x.missed)):'—'])]},{name:'Checklist theo ngày',rows:[['Ngày',...habits,'Hoàn thành','Chưa hoàn thành','Không áp dụng','Chưa ghi nhận','Tỷ lệ (%)'],...r.detail]},{name:'Nhiệm vụ',rows:taskRows}]
+  if(!file)sheets.push({name:'Thời gian thực tế',rows:[['Ngày','Bắt đầu','Kết thúc','Hoạt động','Loại','Phút'],...real.map(x=>[fmt(x.day),planTime(x.start),planTime(x.end),x.title,v8Names[x.kind],x.end-x.start])]})
  }
  if(seq!==reportSeq||!target.isConnected||sourceFile!==file||account!==social.me?.id)return
  reportResult={kind,a,b,title,source,sheets,stats,notes,seq}
