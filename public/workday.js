@@ -64,27 +64,29 @@ function dayView(o,id,compact){
  return h+'</section>'
 }
 async function refreshWorkday(){
- const seq=++daySequence,el=$('#workdayPanel'),id=guideUser()
- dayQuiet=false
- if(!el||!id||tab!==0||day!==today||document.hidden)return
- const pref=guidePrefs()
- if(lifePrefs().rest[day]||pref.mode==='off'||localStorage.getItem(pref.key+'-hide')===businessDay()){el.innerHTML='';$('#guide').innerHTML=guideButton('settings','Tùy chỉnh')+dayBtn('Xem việc cơ quan','manual');return}
+ const seq=++daySequence,el=$('#workdayPanel'),id=guideUser(),selected=day
+ if(!el||tab!==0||document.hidden)return
+ if(!id){dayQuiet=false;bridgeRender([]);el.innerHTML='';return}
+ const pref=guidePrefs(),hide=day!==today||lifePrefs().rest[day]||pref.mode==='off'||localStorage.getItem(pref.key+'-hide')===businessDay()
+ // Display preferences affect the cards, not actual shift conflicts.
+ if(!$('#bridgePanel')?.innerHTML)bridgeRender([],false)
  try{
- const views=preview?[W.scope(sandboxOrg,id)]:(await lifeRequest('workdayRead')).views
- if(seq!==daySequence||guideUser()!==id||!el.isConnected||tab!==0||dlg.open)return
+ const views=await bridgeRead()
+ if(seq!==daySequence||guideUser()!==id||!el.isConnected||tab!==0||day!==selected||dlg.open)return
+ bridgeRender(views)
  let html='',canOT=false
- for(const o of views){
+ const n=Coord.clock(Date.now()),absolute=Bridge.absolute(Bridge.serial(n.day),n.minute)
+ dayQuiet=day===today&&Bridge.work(views,id,day,day).some(w=>Bridge.clip(w,absolute,absolute+1))
+ if(!hide)for(const o of views){
   const m=o.members.find(x=>x.id===id),d=Workday.plan(o,m,Date.now())
   if(['off','personal'].includes(d.phase)){
    if(!d.p.off&&!d.r.shift&&d.minute>=d.p.end&&d.atRisk.length)canOT=true
    continue
   }
   if(pref.mode==='custom'&&!inShift(pref,day-week,timeNow(),guideSlots))continue
-  if(file&&!['prep','lunch'].includes(d.phase)&&!inShift({...pref,mode:'calendar'},day-week,timeNow(),guideSlots))continue
-  dayQuiet=dayQuiet||!!d.active||d.phase==='lunch'
   html+=dayView(o,id,true)
  }
- if(html&&!dayQuiet&&!file){
+ if(html&&!file){
   const own=demo.tasks.filter(t=>t[3]===types[1]&&!t[5]&&t[1]<=today)
   if(own.length)html+='<details class="card"><summary>Việc công ty tự ghi · '+own.length+' việc · '+own.reduce((s,x)=>s+Number(x[2]),0)+' phút</summary><p>Chỉ bạn thấy. Chưa cộng vào tải của doanh nghiệp.</p>'+own.map(x=>'<p>'+esc(x[0])+' · '+x[2]+' phút</p>').join('')+btn('Mở nhiệm vụ','t3')+'</details>'
  }
@@ -94,9 +96,9 @@ async function refreshWorkday(){
   Array.from(el.querySelectorAll?.('details')||[]).forEach((x,i)=>{if(i<expanded.length)x.open=expanded[i]})
  }
  if($('#otPrompt'))$('#otPrompt').innerHTML=''
- if(canOT&&!html)otPrompt()
+ if(canOT&&!html&&!dayQuiet)otPrompt()
  if($('#guide'))$('#guide').innerHTML=html?guideButton('settings','Cài đặt hiển thị'):dayBtn('Xem việc cơ quan','manual')+guideButton('settings','Tùy chỉnh')
- }catch{if(seq===daySequence&&el.isConnected)el.innerHTML=dayBtn('Chưa tải được kế hoạch · Thử lại','refresh')}
+ }catch{if(seq===daySequence&&el.isConnected&&day===selected&&tab===0&&guideUser()===id){bridgeRender([],false);el.innerHTML=dayBtn('Chưa tải được kế hoạch · Thử lại','refresh');if($('#otPrompt'))$('#otPrompt').innerHTML=''}}
 }
 function dayAssignment(f,parent){
  const refresh=()=>{

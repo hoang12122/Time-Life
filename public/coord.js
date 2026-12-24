@@ -46,7 +46,14 @@ document.addEventListener('click',e=>{
   if(['offerOT','rebalanceOT'].includes(op)){
    const now=planNow(),minutes=+(fields.minutes||r?.minutes)
    if(lifePrefs().rest[now.nowDay]||planEntries().some(x=>x.day===now.nowDay&&x.start<now.nowMinute+minutes&&x.start+30>now.nowMinute))throw Error('Trùng ngày nghỉ hoặc phiên cá nhân.')
-   if(!file&&now.nowMinute<1290&&now.nowMinute+minutes>1140&&!demo.off[now.nowDay])throw Error('Trùng giờ học 19:00–21:30.')
+   if(!file){
+    if(now.nowMinute<1290&&now.nowMinute+minutes>1140&&!demo.off[now.nowDay])throw Error('Trùng giờ học 19:00–21:30.')
+    const start=Bridge.absolute(now.nowDay,now.nowMinute),end=start+minutes
+    const hits=bridgePersonal(now.nowDay,now.nowDay+1).filter(x=>Bridge.clip(x,start,end))
+    if(hits.some(x=>['sleep','school','focus'].includes(x.kind)))throw Error('Trùng lịch ngủ, học hoặc phiên cá nhân. Hãy giữ nguyên cam kết.')
+    const impact=hits.map(x=>x.kind==='basework'?'Khung di chuyển / đi làm':x.title)
+    if(impact.length&&!confirm('Làm thêm có thể ảnh hưởng: '+[...new Set(impact)].join(', ')+'. Bạn có muốn tiếp tục tự nguyện? Nội dung lịch riêng không được gửi cho công ty.'))throw Error('Đã giữ nguyên lịch cá nhân.')
+   }
    if(file){
     const w=Number((await read(cfg,'C7:C7'))[0][0]),i=now.nowDay-w
     if(i<0||i>4)throw Error('Mở đúng tuần hiện tại trong bảng tính để kiểm tra lịch.')

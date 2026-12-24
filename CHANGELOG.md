@@ -2,6 +2,14 @@
 
 Mỗi bản phát hành có nhánh riêng. Nhật ký ghi theo nhóm tính năng mới, cải tiến, sửa lỗi, kiểm thử và giới hạn còn lại. Ngày theo giờ Việt Nam.
 
+## [7.5.0] — 2026-12-24 · Life & Work Transition
+
+- Màn hình Hôm nay hiển thị nhịp cá nhân, chuẩn bị ca, công việc, nghỉ giữa ca và giai đoạn chuyển về thời gian cá nhân; cho phép tự khép ca và mở lại đề xuất. Không tự gửi báo cáo, đổi trạng thái nhiệm vụ hay đồng ý OT.
+- Lịch 7 ngày giữ nguyên bố cục, thêm bảng đối chiếu riêng theo ca thực tế, ngày nghỉ, ca đêm và OT đã bắt đầu/ghi nhận. Cảnh báo xung đột với học, ngủ, thể thao, nghỉ và phiên tập trung. Không gửi tên hoạt động riêng cho doanh nghiệp.
+- Trợ lý học kiểm tra ca và giờ nghỉ của mọi doanh nghiệp người dùng tham gia trước khi đề xuất, xác nhận hoặc bắt đầu. Phiên trùng lịch có thể đề xuất dời trong phạm vi kế hoạch đang xem, giữ phiên cũ nếu từ chối hoặc dữ liệu thay đổi. Không chèn vào giờ ngủ hoặc ép bù thể thao.
+- Ngoại tuyến/mất dữ liệu ca: báo chưa xác minh, không tạo/xác nhận phiên tập trung mới. Trạng thái khép ca chỉ lưu trên thiết bị. Giờ Việt Nam; lấy dữ liệu ca khi mở ứng dụng và mỗi 30 giây ở Hôm nay. Không thay đổi Excel gốc, không thêm quyền truy cập doanh nghiệp vào lịch riêng.
+- Kiểm thử ca chuẩn, ca đêm, ca cuối tuần, ca nghỉ, OT được duyệt/chủ động bắt đầu, bảo vệ lịch riêng và giao diện.
+
 ## [7.4.0] — 2026-12-24 · Intelligent Workday
 
 Nhánh `release/v7.4.0` kế thừa V7.3.0. Preview dùng vùng dữ liệu preview-v7. Không thay đổi production.

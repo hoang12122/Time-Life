@@ -1,4 +1,4 @@
-# Nhịp ngày V7.4.0 · Time-Life
+# Nhịp ngày V7.5.0 · Time-Life
 
 > Good for you, Manage time, Good for live
 
@@ -91,3 +91,7 @@ Mở Cộng đồng → Bảng tin để đăng ảnh và bình luận. Mở Doa
 
 ## V7.4.0 · Intelligent Workday
 Vào Doanh nghiệp → Thử giao việc mẫu → Ngày làm việc. Chọn vai trò quản lý để đặt ca, cập nhật kỹ năng và thử giao việc. Hôm nay theo dõi ca tự động khi mở ứng dụng. Xem [nhật ký](CHANGELOG.md) để biết phạm vi và quy tắc tính.
+
+## V7.5.0 · Life & Work Transition
+
+Hôm nay hiển thị nhịp hiện tại, khung riêng tiếp theo, chuẩn bị ca, nghỉ giữa ca và khép lại công việc. Lịch 7 ngày giữ mẫu, thêm bảng đối chiếu riêng. Trợ lý phiên học kiểm tra ca thực theo ngày (kể cả ca đêm và OT đã chủ động bắt đầu); không tự thay đổi cam kết riêng. Trạng thái khép ca lưu riêng trên thiết bị, không gửi doanh nghiệp. Khi dữ liệu ca không tải được, không xác nhận phiên học mới.

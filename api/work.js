@@ -52,7 +52,7 @@ module.exports=async(req,res)=>{
  const now=Date.now()
  const views=list().filter(x=>x.members.some(m=>m.id===id&&m.role<5)).map(x=>{
  const v=flow.scope(x,id)
- return {id:x.id,name:x.name,version:x.version,members:v.members.map(({id,name,role,shift,boss})=>({id,name,role,shift,boss})),days:v.days.filter(r=>r.by===id),projects:v.projects.map(({id,title})=>({id,title})),tasks:v.tasks.filter(t=>t.to===id||t.from===id).map(({history,detail,...t})=>({...t,blocked:t.blocked||x.tasks.some(y=>y.parent===t.id&&y.state<4),blocker:x.tasks.some(y=>y.after===t.id&&y.state<4)}))}
+ return {id:x.id,name:x.name,version:x.version,members:v.members.map(({id,name,role,shift,boss})=>({id,name,role,shift,boss})),days:v.days.filter(r=>r.by===id),overtime:v.overtime.filter(r=>r.by===id).map(({by,day,state,start,minutes,actual})=>({by,day,state,start,minutes,actual})),projects:v.projects.map(({id,title})=>({id,title})),tasks:v.tasks.filter(t=>t.to===id||t.from===id).map(({history,detail,...t})=>({...t,blocked:t.blocked||x.tasks.some(y=>y.parent===t.id&&y.state<4),blocker:x.tasks.some(y=>y.after===t.id&&y.state<4)}))}
  })
  return res.json({uid:id,views})
  }

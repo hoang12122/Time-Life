@@ -65,7 +65,7 @@ function render(){
  }
  if(tab===3)h+='<div class="card"><div class="line"><input type="search" id="queryTask" aria-label="Tìm nhiệm vụ" placeholder="Tìm nhiệm vụ…" value="'+esc(filters)+'"><select aria-label="Nhóm nhiệm vụ" id="typeTask">'+options(['Tất cả',...types.filter((_,i)=>!school||i!==1)],taskView)+'</select>'+btn('＋ Thêm nhiệm vụ','add','primary')+'</div><div id="listTasks">'+taskPanel()+'</div></div>'
  if(tab===4)h+='<div class="card">'+btn('＋ Bài tập hoặc tự học','add','primary')+subjects.map((v,i)=>'<div class="row"><span>MH'+String(i+1).padStart(2,'0')+' &nbsp; '+esc(v||'Chưa đặt tên')+'</span>'+btn('Sửa','edit'+i)+'</div>').join('')+'</div>';
- if(tab===5)h+='<section class="card"><div class="line"><div><h2>Đồng bộ Nhịp ngày</h2><small>Lịch cá nhân, mục tiêu và phiên tập trung trên nhiều thiết bị</small></div>'+btn('Quản lý đồng bộ','t13','primary')+'</div></section>'+storage();body.innerHTML=h+(tab===1?mixPanel():'');if(tab===1)mixRefresh()
+ if(tab===5)h+='<section class="card"><div class="line"><div><h2>Đồng bộ Nhịp ngày</h2><small>Lịch cá nhân, mục tiêu và phiên tập trung trên nhiều thiết bị</small></div>'+btn('Quản lý đồng bộ','t13','primary')+'</div></section>'+storage();body.innerHTML=h+(tab===1?'<div id="bridgePanel"></div>'+mixPanel():'');if(tab===1){mixRefresh();bridgeWeek()}
 }
 async function openFile(){
  file=null;const path=cloudPath().split('/').filter(Boolean).map(encodeURIComponent).join('/');
