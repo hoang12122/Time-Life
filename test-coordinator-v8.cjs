@@ -17,7 +17,7 @@ assert.deepEqual(C.slots(d,1,s,[],off,true).map(x=>x.start),[1140,1170,1200])
 const free={id:'e',day:d,start:1140,end:1290,kind:'free',title:'Hủy học'}
 s.exceptions.push(free);const v=C.validate(s)
 assert.deepEqual(C.slots(d,1,v,[],{},false).map(x=>x.start),[1140,1170,1200])
-assert.equal(C.personal(d,C.empty(),[],{})[4].kind,'school')
+assert.equal(C.personal(d,C.empty(),[],{}).find(x=>x.start===a(d,1140)).kind,'school')
 assert.throws(()=>C.validate({...s,exceptions:[{...free,start:1320,end:1440}]}))
 assert.throws(()=>C.validate({...s,exceptions:[free,{...free,id:'f',start:1170}]}))
 const h={...s,health:{[d]:{sleep:420,energy:'normal'}}}

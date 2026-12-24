@@ -47,7 +47,7 @@ async function reload(){
 const calendar=()=>'<input aria-label="Chọn ngày" id="day" type="date" value="'+fmt(day)+'" >';
 function render(){
  lifeNoticeHeader();$('#connect').textContent=file?(file.google?'Google Sheets':'Excel Online'):'Lưu trữ';spaces();
- tell(file?'Đã đọc '+file.name+' · '+new Date().toLocaleTimeString('vi-VN')+' · '+(file.edit?'Cho phép ghi':'Chỉ đọc')+' · '+status:social.me?(lifeMeta().enabled?'Lịch cá nhân · Đã bật đồng bộ':'Lịch cá nhân · Lưu trên thiết bị'):'Dùng thử · Chỉ lưu trên thiết bị này');
+ tell(file?'Đã đọc '+file.name+' · '+new Date().toLocaleTimeString('vi-VN')+' · '+(file.edit?'Cho phép ghi':'Chỉ đọc')+' · '+status:social.me?(lifeMeta().enabled?'Lịch cá nhân · Đã bật đồng bộ':'Lịch cá nhân · Lưu trên thiết bị'):'Lịch cá nhân · Chỉ lưu trên thiết bị này (chưa đăng nhập)');
  $('#notice').hidden=true;$('#clockChip').hidden=!timer||tab===0
  if([14,15,16,18].includes(tab)){body.innerHTML=v8View();return}
  if(tab===7){tell(preview?'Bản mẫu · Chuyển vai trò để thử luồng giao việc. Dữ liệu chỉ tồn tại trong trang này.':social.me?'Không gian doanh nghiệp · '+(org?'Phiên bản '+org.version:'Chưa tham gia tổ chức'):'Đăng nhập để dùng dữ liệu thật hoặc thử với tổ chức mẫu.');body.innerHTML=workHome();return}

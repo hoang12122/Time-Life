@@ -34,3 +34,6 @@
 
 ### CI native lần 1
 - Android: bước npm/test/Capacitor asset contract thành công; Gradle compile thất bại do runner Java 25 (class major version 69) không tương thích Gradle 8.11.1. Bổ sung Java 21, SDK 35 có checksum và version/icon native; kiểm tra lại ở workflow kế tiếp. iOS đang chờ runner. Không có APK V8 đạt nghiệm thu.
+
+### Điều chỉnh mặc định
+- Tài khoản/thiết bị mới không tự điền môn học giả. Lịch cơ sở mặc định 08:00–12:00 và 13:00–17:00 (8 giờ), di chuyển 06:30–08:00 / 17:00–18:30. Đây là giả định minh họa từ khung giờ người dùng; lịch lặp và ca doanh nghiệp cho phép thay đổi. Form tuần gốc giữ khối đi làm gộp.

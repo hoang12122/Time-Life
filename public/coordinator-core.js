@@ -9,7 +9,7 @@ const Coordinator=(()=>{
  const protectedKind=k=>['sleep','meal'].includes(k)
  const defaults=(d,subjects=[],off={},allowOff=false)=>{
   const w=weekday(d),school=off[d]?(allowOff?'free':'rest'):'school'
-  const rows=w<5?[[0,360,'sleep'],[360,390,'meal'],[390,1110,'basework'],[1110,1140,'meal'],[1140,1290,school,school==='school'?(subjects[w]||labels.school):labels[school]],[1290,1320,'rest'],[1320,1440,'sleep']]:[[0,420,'sleep'],[420,480,'meal'],[480,540,'sport'],[540,570,'meal'],[570,690,'study'],[690,840,'rest'],[840,960,'study'],[960,1080,'rest'],[1080,1140,'meal'],[1140,1320,'rest'],[1320,1440,'sleep']]
+  const rows=w<5?[[0,360,'sleep'],[360,390,'meal'],[390,480,'basework','Di chuyển đến nơi làm việc'],[480,720,'basework','Làm việc · buổi sáng'],[720,780,'basework','Nghỉ trưa theo lịch cơ sở'],[780,1020,'basework','Làm việc · buổi chiều'],[1020,1110,'basework','Di chuyển về nhà'],[1110,1140,'meal'],[1140,1290,school,school==='school'?(subjects[w]||labels.school):labels[school]],[1290,1320,'rest'],[1320,1440,'sleep']]:[[0,420,'sleep'],[420,480,'meal'],[480,540,'sport'],[540,570,'meal'],[570,690,'study'],[690,840,'rest'],[840,960,'study'],[960,1080,'rest'],[1080,1140,'meal'],[1140,1320,'rest'],[1320,1440,'sleep']]
   return rows.map(([start,end,kind,title])=>({start,end,kind,title:title||labels[kind],source:'base'}))
  }
  function validate(x){
