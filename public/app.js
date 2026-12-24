@@ -55,7 +55,7 @@ function render(){
  if(tab===11){body.innerHTML=lifeNoticeView();return}
  if(tab===12){body.innerHTML=lifeAssistantView();return}
  if(tab===13){body.innerHTML=lifeSyncView();return}
- if(tab===0){body.innerHTML=todayPanel()+mixPanel();otPrompt();mixRefresh();refreshGuide();tickClock();return}
+ if(tab===0){body.innerHTML=todayPanel()+mixPanel();mixRefresh();refreshWorkday();tickClock();return}
  if(tab===6){body.innerHTML=community();feedImages();return}let h='<div class="line"><h1>'+[days[day-mon(day)]+', '+date(day),'Lịch 7 ngày','Checklist hằng ngày','Nhiệm vụ','Danh mục môn học','Lưu trữ'][tab]+'</h1><div class="line">'+(tab<3?calendar():'')+(tab<5?btn('Tải lại','refresh'):'')+'</div></div>';
  let answered=log?.filter(x=>states.slice(1,3).includes(x)).length||0,done=log?.filter(x=>x===states[1]).length||0,pct=answered?Math.round(done/answered*100)+'%':'—';
  if(tab===0||tab===2){h+='<div class="card"><h2>Thói quen · '+pct+'</h2>'+(log?'<progress value="'+done+'" max="'+(answered||1)+'"></progress>'+habits.map((v,i)=>'<div class="row"><span>'+v+'</span><select aria-label="'+v+'" data-i="'+i+'">'+options(states,log[i])+'</select></div>').join('')+'<small>Tỷ lệ chỉ tính các mục đã đánh giá và có áp dụng.</small>':'Ngày này nằm ngoài checklist 2027–2028.')+'</div>'+(tab===0?'</div>':'')}
@@ -126,5 +126,5 @@ $('#connect').onclick=()=>run(()=>act('t5'));
 body.onchange=e=>{const el=e.target;if(el.id!=='day'&&el.dataset.i==null)return;if(busy){el.value=el.id==='day'?fmt(day):log?.[+el.dataset.i]||'';return}run(async()=>{if(el.id==='day'&&el.value)return navigate(num(el.value));if(el.dataset.i!=null){let i=+el.dataset.i;
  try{await setHabit(i,el.value)}catch(err){el.value=log[i];throw err}}})};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
-run(async()=>{await reload();try{await api('read');if(social.me)await reload()}catch{}refreshGuide();await startMicrosoft()});
+run(async()=>{await reload();try{await api('read');if(social.me)await reload()}catch{}refreshWorkday();await startMicrosoft()});
 setInterval(()=>{if(file&&!document.hidden&&!dlg.open&&!busy&&tab<5&&document.activeElement===document.body)run(reload)},90000);

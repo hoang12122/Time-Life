@@ -48,6 +48,15 @@ module.exports=async(req,res)=>{
  }
  const {orgs,save}=await documents(blob,prefix+'business/workspaces-v5.json')
  const list=()=>orgs.filter(o=>o.members.some(m=>m.id===id&&m.active))
+ if(b.action==='workdayRead'){
+ const now=Date.now()
+ const views=list().filter(x=>x.members.some(m=>m.id===id&&m.role<5)).map(x=>{
+ const v=flow.scope(x,id)
+ return {id:x.id,name:x.name,version:x.version,members:v.members.map(({id,name,role,shift,boss})=>({id,name,role,shift,boss})),days:v.days.filter(r=>r.by===id),projects:v.projects.map(({id,title})=>({id,title})),tasks:v.tasks.filter(t=>t.to===id||t.from===id).map(({history,detail,...t})=>({...t,blocked:t.blocked||x.tasks.some(y=>y.parent===t.id&&y.state<4),blocker:x.tasks.some(y=>y.after===t.id&&y.state<4)}))}
+ })
+ return res.json({uid:id,views})
+ }
+ if(b.action==='dayStart'&&list().some(x=>x.id!==b.org&&x.days?.some(r=>r.by===id&&r.sessions.some(s=>!s.stop&&s.limit>Date.now()))))return res.status(400).json({error:'Hãy tạm dừng phiên tại tổ chức khác trước.'})
  if(b.action==='agenda')return res.json({uid:id,items:list().flatMap(x=>flow.agenda(x,id)).sort(flow.rank(new Date(Date.now()+25200000).toISOString().slice(0,10)))})
  let o=list().find(o=>o.id===b.org),ticket
  if(b.action==='read'){if(!b.org)o=list()[0];else if(!o)return res.status(403).json({error:'Không có quyền xem tổ chức.'})}

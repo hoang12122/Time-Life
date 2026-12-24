@@ -45,7 +45,9 @@ const Life=(()=>{
   const healthy=days.filter(([,v])=>v[0]==='Hoàn thành'&&v[6]==='Hoàn thành').length
   const focus=plans.filter(p=>p.state==='done'&&p.day>=week&&p.day<week+7).length
   const done=goals.filter(g=>g.current>=g.target).length
-  return [{label:'Giữ nhịp nghỉ ngơi',count:healthy,target:3,unit:'ngày'},{label:'Tập trung có chủ đích',count:focus,target:3,unit:'phiên'},{label:'Chinh phục mục tiêu',count:done,target:1,unit:'mục tiêu'}]
+  const regular=days.filter(([,v])=>Array.isArray(v)&&v.filter(x=>x==='Hoàn thành').length>=3).length
+  const balance=days.filter(([,v])=>v[6]==='Hoàn thành'&&v[0]==='Hoàn thành'&&[v[2],v[4],v[5]].includes('Hoàn thành')).length
+  return [{label:'Giữ nhịp nghỉ ngơi',count:healthy,target:3,unit:'ngày'},{label:'Tập trung có chủ đích',count:focus,target:3,unit:'phiên'},{label:'Chinh phục mục tiêu',count:done,target:1,unit:'mục tiêu'},{label:'Duy trì thói quen',count:regular,target:4,unit:'ngày'},{label:'Nghỉ và phát triển bản thân',count:balance,target:3,unit:'ngày'}]
  }
  function reminders({sample,plans,goals,now,minute,today,work=[],local=true,lead=30}){
   let result=[]

@@ -164,7 +164,7 @@ setInterval(()=>{
  lifeNoticeHeader()
  // Gentle in-app reminders only for a confirmed upcoming personal session during waking hours.
  const n=planNow(),p=lifePrefs()
- if(!p.quiet&&!p.rest[n.nowDay]&&n.nowMinute>=420&&n.nowMinute<1260&&tab===0){
+ if(!dayQuiet&&!p.quiet&&!p.rest[n.nowDay]&&n.nowMinute>=420&&n.nowMinute<1260&&tab===0){
   const next=lifeUnread(lifeNotices()).find(x=>x.kind==='plan')
   if(next&&!(lifeReminder[next.id]>Date.now())){lifeReminder[next.id]=Date.now()+3600000;showToast('Có phiên tập trung sắp tới. Xem khi bạn sẵn sàng.','t11','Xem')}
  }

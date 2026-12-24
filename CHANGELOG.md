@@ -2,6 +2,17 @@
 
 Mỗi bản phát hành có nhánh riêng. Nhật ký ghi theo nhóm tính năng mới, cải tiến, sửa lỗi, kiểm thử và giới hạn còn lại. Ngày theo giờ Việt Nam.
 
+## [7.4.0] — 2026-12-24 · Intelligent Workday
+
+Nhánh `release/v7.4.0` kế thừa V7.3.0. Preview dùng vùng dữ liệu preview-v7. Không thay đổi production.
+
+- Hôm nay tự chuyển theo ca trong lúc mở ứng dụng, kiểm tra lại mỗi 30 giây. Doanh nghiệp → Ngày làm việc cho phép xem ca, bắt đầu, tạm dừng, tiếp tục, chuyển việc có xác nhận, cập nhật và trình nghiệm thu. Điều kiện an toàn do người giao đánh dấu. Không tự dừng công việc hiện trường.
+- Kế hoạch ưu tiên việc đang thực hiện và hạn trong ca, sau đó xét quan trọng 25, hạn/SLA 25, phụ thuộc 20, khẩn 15, cùng ngữ cảnh 10, mục tiêu riêng 5. Ước tính theo phút. Ca chuẩn giữ dự phòng tối đa 30 phút, có thể đặt riêng theo ngày. Chỉ khi chủ động bắt đầu mới dùng phần dự phòng. Cảnh báo nguy cơ, không tự đổi hạn.
+- Ghi họp, di chuyển, kiểm tra và việc phát sinh, hủy khung giờ, phản hồi khó khăn, yêu cầu hỗ trợ và bàn giao qua quản lý. Cảnh báo trước giao việc tính cho ca hiện tại, kỹ năng so khớp tên do quản lý nhập. Ca đêm, ca xoay và nghỉ đặt riêng từng ngày theo giờ Việt Nam. OT chỉ áp dụng ca chuẩn khi có rủi ro. Lịch phối hợp 7 ngày vẫn dùng khung ban ngày.
+- Chốt báo cáo từ 30 phút cuối ca, cần người dùng xác nhận và quản lý trực tiếp xác nhận đã nhận. Số liệu chốt theo thời điểm gửi. Xem chênh lệch giờ công và lịch sử tập trung. Điểm thành tích cá nhân ghi nhận thói quen, nghỉ và hoạt động phát triển bản thân, không thưởng OT.
+- Nhật ký ca là dữ liệu công việc. Mục tiêu đánh dấu riêng và tên việc cá nhân không gửi qua API doanh nghiệp. Tải quản lý tính theo dữ liệu của từng tổ chức. Việc tự ghi trên thiết bị hiển thị riêng. Không tối ưu chéo nhiều công ty, không tự phân ca lặp, không có thông báo khi đóng app.
+- Kiểm thử mô phỏng DOM, API và dữ liệu ca, gồm tình huống 480 phút trừ 60 phút họp và 60 phút dự phòng, 420 phút việc cần làm, thiếu 60 phút.
+
 ## [7.3.0] — 2026-12-24
 
 Nhánh `release/v7.3.0` từ V7.2.0. Chỉ triển khai Preview, giữ nguyên main.

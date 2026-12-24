@@ -44,6 +44,12 @@ async function run(user,action,b={},expected=200){
  const r=await run('manager','assign',task)
  assert(!JSON.stringify(r).includes('digest'))
  const target=r.current.tasks[0].id
+ const dayData=await run('staff','workdayRead')
+ assert.equal(dayData.views[0].tasks[0].id,target)
+ assert.equal(dayData.views[0].tasks[0].history,undefined)
+ assert.deepEqual((await run('guest','workdayRead')).views,[])
+ await run('staff','daySignal',{target,kind:'Cần hỗ trợ',note:'Cần vật tư'})
+ assert.equal((await run('manager','read')).current.days[0].signals[0].note,'Cần vật tư')
  await run('staff','classify',{target,priority:1,importance:2},400);await run('manager','classify',{target,priority:1,importance:2});assert.equal((await run('staff','agenda')).items[0].importance,2);assert.equal((await run('guest','agenda')).items.length,0)
  await run('staff','take',{target});await run('staff','submit',{target,note:'ready'})
  assert.equal((await run('staff','agenda')).items.length,0);assert.equal((await run('manager','agenda')).items.length,1)

@@ -13,7 +13,8 @@ async function otPrompt(){
 const otState={proposed:'Đề xuất',pending_approval:'Chờ duyệt',approved:'Đã duyệt',rejected:'Từ chối',rebalanced:'Đang thực hiện',withdrawn:'Đã rút',finished:'Đã kết thúc'}
 function shiftView(){
  const me=currentMember(),p=Coord.policy(me),n=Coord.clock(Date.now()),mine=org.overtime.filter(x=>x.by===staffId),recent=mine.filter(x=>x.day>=Smart.add(n.day,-6)&&['finished','rebalanced'].includes(x.state))
- const ready=n.minute>=p.end&&n.minute<p.end+60&&n.weekday<5&&p.max&&me.boss&&!mine.some(x=>x.day===n.day)
+ const checkDay=Workday.plan(org,me,Date.now())
+ const ready=!checkDay.r.shift&&checkDay.atRisk.length&&n.minute>=p.end&&n.minute<p.end+60&&n.weekday<5&&p.max&&me.boss&&!mine.some(x=>x.day===n.day)
  const plan=Coord.allocate(org,staffId,n.day,0)
  const advice='<p>Trao đổi với quản lý để dời hạn, giảm phạm vi hoặc chuyển một phần việc cho người phù hợp.</p>'
  const task=id=>org.tasks.find(t=>t.id===id)

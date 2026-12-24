@@ -7,6 +7,7 @@ const remote=new Map(),context=vm.createContext({console,document,localStorage,s
  if(url==='/api/community')return {ok:true,json:async()=>({me:null})}
  if(url==='/api/work'){
   const uid=vm.runInContext('lifeUid()',context),p=remote.get(uid)||{revision:0,data:null}
+  if(b.action==='workdayRead')return {ok:true,json:async()=>({uid,views:[]})}
   if(b.action==='agenda')return {ok:true,json:async()=>({uid,items:[]})}
   if(b.action==='personalRead')return {ok:true,json:async()=>({uid,...p})}
   if(b.action==='personalSave'){
@@ -57,6 +58,8 @@ const run=code=>vm.runInContext(code,context),wait=()=>new Promise(r=>setImmedia
  assert.equal(run("mixBuild(W.agenda(sandboxOrg,staffId)).result[0].start"),480)
  run("lifeSet('prefs',{rest:{[week]:true}})")
  assert.equal(run("mixBuild(W.agenda(sandboxOrg,staffId)).result[0].day"),run("week+1"))
+ run("tab=7;workPage='Ngày làm việc';render()");assert.match(el('#body').innerHTML,/Hỗ trợ và bàn giao/)
+ run("staffId='demo2';sampleView();render()");assert.match(el('#body').innerHTML,/Ca xoay/)
  run("tab=7;workPage='Ca & OT';render()");assert.match(el('#body').innerHTML,/Ca của tôi/)
  run("social={me:{id:'acct',friends:[],requests:[]},people:[{id:'acct',name:'A'}],companies:[{id:'company',name:'Co'}],groups:[{id:'g',name:'G'}],posts:[{by:'acct',id:'p',comments:[],picture:true,text:'<test>',emoji:[]}]};tab=6;render()")
  assert.match(el('#body').innerHTML,/Nội bộ · Co/);assert.match(el('#body').innerHTML,/Nhóm · G/);assert.match(el('#body').innerHTML,/&\#60;test&\#62;/)

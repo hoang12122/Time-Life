@@ -76,9 +76,10 @@ function mixBuild(items,skipped=new Set()){
  const pinned=[],conflicts=[],used=new Set(),result=[],queue=[]
  const span=t=>t.splittable===false?Math.max(30,Math.ceil(t.minutes/30)*30):30
  const fits=(item,d,s)=>{
+  const special=item.calendar?.find(x=>x.day===fmt(d)),shift=special?.shift||item.shift
   const length=span(item),reserved=[...pinned,...result].filter(x=>x.day===d)
-  if(d-week>=5||s+length>1260||item.start&&item.start>fmt(d)||reserved.reduce((v,x)=>v+span(x.item),0)+length>item.shift.cap)return false
-  for(let z=s;z<s+length;z+=30)if(!Coord.on(item.shift,z)||!Coord.on(item.shift,z+29)||!available(d,z)||busy(d,z)||reserved.some(x=>x.start<=z&&x.start+span(x.item)>z))return false
+  if(shift.off||special?.events.some(([a,b])=>s<b&&s+length>a)||d-week>=5||s+length>1260||item.start&&item.start>fmt(d)||reserved.reduce((v,x)=>v+span(x.item),0)+length>shift.cap-(shift.reserve??Math.min(30,Math.floor(shift.cap/5))))return false
+  for(let z=s;z<s+length;z+=30)if(!Coord.on(shift,z)||!Coord.on(shift,z+29)||!available(d,z)||busy(d,z)||reserved.some(x=>x.start<=z&&x.start+span(x.item)>z))return false
   return true
  }
  for(const x of mixRead().filter(x=>x&&Number.isInteger(x.day)&&x.day>=week&&x.day<week+7&&Number.isInteger(x.start)&&x.start>=420&&x.start<1260&&x.start%30===0)){

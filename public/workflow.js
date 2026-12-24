@@ -1,4 +1,5 @@
 const Workflow=(()=>{
+const D=typeof module!=='undefined'?require('./workday-core.js'):Workday
 const C=typeof module!=='undefined'?require('./coord-core.js'):Coord
 const S=typeof module!=='undefined'?require('./smart-core.js'):Smart
 const Objectives=typeof module!=='undefined'?require('./okr-core.js'):OKR
@@ -14,7 +15,7 @@ function scope(o,user){
  const m=o.members.find(x=>x.id===user&&x.active);need(m)
  const tasks=o.tasks.filter(t=>t.to===user||t.from===user||above(o,user,t.to)||(t.state>=4&&above(o,user,t.to,true)))
  const members=o.members.filter(x=>x.id===user||m.role===0||above(o,user,x.id)||above(o,x.id,user)||tasks.some(t=>[t.from,t.to].includes(x.id)))
- return {id:o.id,name:o.name,version:o.version,overtime:C.visible(o,m),members,tasks:tasks.map(t=>({...t,blocked:S.blocked(o,t)})),incoming:m.role<4?S.shared(o,user,tasks,above):[],projects:Projects.visible(o,user,above,tasks),reportSchedule:o.reportSchedules?.[user]||'off',periodicReports:m.role<4?Projects.reports(o,user,tasks):[],okrs:Objectives.visible(o,user,above),invites:m.role===0?o.invites.map(({digest,...i})=>i):[],audit:m.role===0?o.audit.slice(-80):[]}
+ return {id:o.id,name:o.name,version:o.version,days:D.visible(o,m,above),overtime:C.visible(o,m),members,tasks:tasks.map(t=>({...t,blocked:S.blocked(o,t)})),incoming:m.role<4?S.shared(o,user,tasks,above):[],projects:Projects.visible(o,user,above,tasks),reportSchedule:o.reportSchedules?.[user]||'off',periodicReports:m.role<4?Projects.reports(o,user,tasks):[],okrs:Objectives.visible(o,user,above),invites:m.role===0?o.invites.map(({digest,...i})=>i):[],audit:m.role===0?o.audit.slice(-80):[]}
 }
 const weights=['Thông thường','Quan trọng','Rất quan trọng']
 const enumIndex=(v,list)=>{if(typeof v==='string'&&/^\d+$/.test(v))v=Number(v);need(Number.isInteger(v)&&v>=0&&v<list.length,'Mức ưu tiên hoặc quan trọng không hợp lệ.');return v}
@@ -24,8 +25,8 @@ function score(t,day){
 }
 function rank(day){return (a,b)=>score(b,day)-score(a,day)||a.due.localeCompare(b.due)||b.priority-a.priority||a.num-b.num}
 function agenda(o,id){
- const weight=C.path(o),shift=C.policy(o.members.find(m=>m.id===id)),tasks=scope(o,id).tasks,waiting=new Set(tasks.filter(t=>t.state<4).map(t=>t.parent))
- return tasks.filter(t=>!waiting.has(t.id)&&!t.blocked&&((t.to===id&&[0,1,3].includes(t.state))||(t.from===id&&t.state===2))).map(t=>({org:o.id,name:o.name,id:t.id,num:t.num,title:t.title,priority:t.priority,importance:t.importance??0,state:t.state,due:t.due,start:t.start,shift,otToday:(o.overtime||[]).some(r=>r.by===id&&r.day===C.clock(Date.now()).day),hard:t.hard,minutes:t.state===2?30:Math.ceil(C.duration(t)*(100-t.percent)/100),splittable:t.splittable,...weight(t)}))
+ const weight=C.path(o),shift=C.policy(o.members.find(m=>m.id===id)),calendar=(o.days||[]).filter(x=>x.by===id).map(x=>({day:x.day,shift:x.shift,events:x.events.filter(e=>!e.canceled).map(e=>[e.start,e.end])})),tasks=scope(o,id).tasks,waiting=new Set(tasks.filter(t=>t.state<4).map(t=>t.parent))
+ return tasks.filter(t=>!waiting.has(t.id)&&!t.blocked&&((t.to===id&&[0,1,3].includes(t.state))||(t.from===id&&t.state===2))).map(t=>({org:o.id,name:o.name,id:t.id,num:t.num,title:t.title,priority:t.priority,importance:t.importance??0,state:t.state,due:t.due,start:t.start,shift,calendar,otToday:(o.overtime||[]).some(r=>r.by===id&&r.day===C.clock(Date.now()).day),hard:t.hard,minutes:t.state===2?30:Math.ceil(C.duration(t)*(100-t.percent)/100),splittable:t.safety?false:t.splittable,...weight(t)}))
 }
 function apply(o,u,b,now=Date.now()){
  let action=b.action
@@ -42,6 +43,13 @@ function apply(o,u,b,now=Date.now()){
  o.members.push(entry);audit(u.handle+' tham gia · '+roles[entry.role])
  }else{
  need(me);need(o.version===b.version,'Có thay đổi mới. Hãy làm mới trước khi thao tác.')
+ if(D.actions.includes(action))return D.apply(o,me,b,now,uid,above)
+ if(action==='offerOT'||action==='rebalanceOT'){
+ const ctx=D.context(o,me,now)
+ need(!ctx.p.off&&!ctx.r.shift,'Ca ngoại lệ hoặc ngày nghỉ không tự đề xuất OT.')
+ const d=D.plan(o,me,now)
+ need(d.atRisk.length||d.free<0,'Chưa có việc cần xử lý gấp trong ca.')
+ }
  if(C.actions.includes(action))return C.apply(o,me,b,now,uid,above)
  if(S.actions.includes(action))return S.apply(o,me,b,above,now,uid,scope)
  if(['projectCreate','projectUpdate','projectClose','projectLink','reportConfig','reportClose'].includes(action))return Projects.apply(o,me,b,above,now,uid,scope)
@@ -82,7 +90,8 @@ function apply(o,u,b,now=Date.now()){
  const project=Projects.assignment(o,me,b,task,above)
  const estimate_minutes=C.integer(b.estimate_minutes??30,1,120000)
  need([true,false,'yes','no',undefined].includes(b.splittable))
- t={factor:C.factor(o,to.id),estimate_minutes,hours:b.estimate_minutes==null?undefined:estimate_minutes/60,splittable:b.splittable!==false&&b.splittable!=='no',hard:b.hard==='yes'||b.hard===true,project,id:uid(),num:o.tasks.length+1,title:str(b.title,120),detail:str(b.detail||'',1600,true),due:date(b.due),priority,importance,from:by,to:to.id,parent:task?.id||'',state:0,percent:0,history:[],created:now}
+ if(b.byTime)D.hm(b.byTime)
+ t={byTime:b.byTime||'',safety:b.safety==='yes',skill:str(b.skill||'',50,true),factor:C.factor(o,to.id),estimate_minutes,hours:b.estimate_minutes==null?undefined:estimate_minutes/60,splittable:b.splittable!==false&&b.splittable!=='no',hard:b.hard==='yes'||b.hard===true,project,id:uid(),num:o.tasks.length+1,title:str(b.title,120),detail:str(b.detail||'',1600,true),due:date(b.due),priority,importance,from:by,to:to.id,parent:task?.id||'',state:0,percent:0,history:[],created:now}
  o.tasks.push(t)
  }else need(t&&(t.from===by||t.to===by||above(o,by,t.to)))
  const owner=t.from===by,worker=t.to===by,children=o.tasks.filter(x=>x.parent===t.id&&x.state!==5),active=children.some(x=>x.state!==4)
@@ -100,6 +109,7 @@ function apply(o,u,b,now=Date.now()){
  case 'comment':need(note&&t.state<4,'Nhập nội dung vào việc còn mở.');label='Trao đổi';break
  default:need(false)
  }
+ if(['submit','cancel'].includes(action))D.finish(o,t.id,now)
  t.history.push({by,at:now,label,note});t.updated=now
  }
  }

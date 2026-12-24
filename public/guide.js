@@ -75,11 +75,10 @@ else{
  refreshGuide()
  })
  function guideTick(){
- if(document.hidden){refreshGuide();return}
+ if(document.hidden){daySequence++;return}
  if(busy||dlg.open||tab!==0)return
  if(syncToday())return run(reload)
- otPrompt()
- refreshGuide()
+ refreshWorkday()
  }
  setInterval(guideTick,30000)
  document.addEventListener('visibilitychange',guideTick)

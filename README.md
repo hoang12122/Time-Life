@@ -1,4 +1,4 @@
-# Nhịp ngày V7.3.0 · Time-Life
+# Nhịp ngày V7.4.0 · Time-Life
 
 > Good for you, Manage time, Good for live
 
@@ -88,3 +88,6 @@ Xem [hướng dẫn V7.2.0](CHANGELOG.md). Để thử nhanh, chọn Doanh nghi�
 
 ## V7.3.0 · Ca làm, OT và bảng tin
 Mở Cộng đồng → Bảng tin để đăng ảnh và bình luận. Mở Doanh nghiệp → Ca & OT để xem chính sách ca, đề nghị tự nguyện và phê duyệt. Xem [nhật ký](CHANGELOG.md) để biết điều kiện, dữ liệu và giới hạn.
+
+## V7.4.0 · Intelligent Workday
+Vào Doanh nghiệp → Thử giao việc mẫu → Ngày làm việc. Chọn vai trò quản lý để đặt ca, cập nhật kỹ năng và thử giao việc. Hôm nay theo dõi ca tự động khi mở ứng dụng. Xem [nhật ký](CHANGELOG.md) để biết phạm vi và quy tắc tính.
