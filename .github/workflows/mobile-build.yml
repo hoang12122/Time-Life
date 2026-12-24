@@ -15,6 +15,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          ref: ${{ github.ref }}
+      - name: Confirm release source
+        run: |
+          test "$(node -p "require('./package.json').version")" = "7.5.1"
+          git rev-parse HEAD
       - name: Install Android SDK components
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Build and verify APK (test key only)
@@ -33,6 +38,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          ref: ${{ github.ref }}
+      - name: Confirm release source
+        run: |
+          test "$(node -p "require('./package.json').version")" = "7.5.1"
+          git rev-parse HEAD
       - name: Generate Xcode project
         run: |
           brew install xcodegen
