@@ -24,6 +24,7 @@ async function run(user,action,b={},expected=200){
 ;(async()=>{
  await run('expired','create',{name:'test'},401)
  const p={sample:{logs:{},subjects:['A'],tasks:[],off:{}},plans:[],goals:[],prefs:{quiet:false,rest:{},rank:'deadline'}}
+ await run('guest','personalSave',{expectedUid:'admin',revision:0,data:p},401)
  assert.equal((await run('admin','personalRead')).revision,0)
  assert.equal((await run('admin','personalSave',{revision:0,data:p})).revision,1)
  assert.equal((await run('guest','personalRead',{uid:'admin'})).data,null)

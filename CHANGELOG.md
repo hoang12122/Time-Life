@@ -1,3 +1,6 @@
+## V8.0.0-alpha.2 · Thử nghiệm nội bộ
+Đăng nhập OIDC web, ngoại lệ V8 sang bảng tính có xác nhận, môn và lịch thi liên kết trợ lý, tăng cỡ chữ, hàng đợi PWA, chia sẻ tệp qua native. Chi tiết và giới hạn trong docs/v8/05-ALPHA2.md.
+
 ## V8.0.0-alpha.1 — chưa phát hành ổn định
 - Rà soát yêu cầu gốc và kiến trúc, thiết kế responsive trước code (docs/v8).
 - Timeline thống nhất, giữ form tuần, tháng, 5 điều hướng chung.

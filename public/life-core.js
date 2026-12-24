@@ -17,6 +17,14 @@ const Life=(()=>{
   return {day:e.day,start:e.start,key:id(e.key),title:text(e.title,250),effort:e.effort,state:e.state,due:e.due||0,id:id(e.id)}
  }
  function unique(items){need(new Set(items.map(i=>i.id)).size===items.length,'Có mã trùng.');return items}
+ function academic(x){
+  need(obj(x))
+  const courses=list(x.courses,15).map(c=>{need(Number.isInteger(c.i)&&c.i>=0&&c.i<15);return {i:c.i,teacher:text(c.teacher,120,true),room:text(c.room,120,true),note:text(c.note,120,true)}})
+  need(new Set(courses.map(c=>c.i)).size===courses.length)
+  const exams=unique(list(x.exams,300).map(e=>{need(Number.isInteger(e.i)&&e.i>=0&&e.i<15&&day(e.day)&&Number.isInteger(e.start)&&Number.isInteger(e.end)&&e.start>=0&&e.end<=1440&&e.start<e.end&&Number.isInteger(e.minutes)&&e.minutes>=1&&e.minutes<=10000);return {id:text(e.id,80),i:e.i,day:e.day,start:e.start,end:e.end,title:text(e.title,80),room:text(e.room,120),minutes:e.minutes}})).sort((a,b)=>a.day-b.day||a.start-b.start)
+  need(!exams.some((e,i)=>i&&e.day===exams[i-1].day&&e.start<exams[i-1].end),'Hai lịch thi trùng nhau.')
+  return {courses,exams}
+ }
  function snapshot(x){
   need(obj(x)&&obj(x.sample)&&obj(x.prefs))
   const s=x.sample
@@ -30,7 +38,7 @@ const Life=(()=>{
   const plans=unique(list(x.plans,1500).map(entry))
   const goals=unique(list(x.goals,120).map(goal))
   const prefs={rest:dates(x.prefs.rest||{},v=>{need(typeof v==='boolean');return v}),quiet:!!x.prefs.quiet,lead:[15,30,60].includes(x.prefs.lead)?x.prefs.lead:30,rank:x.prefs.rank==='balanced'?'balanced':'deadline'}
-  return {sample:{logs,subjects,tasks,off},plans,goals,prefs,...(x.schedule8!==undefined?{schedule8:(typeof module!=='undefined'?require('./coordinator-core.js'):Coordinator).validate(x.schedule8)}:{})}
+  return {sample:{logs,subjects,tasks,off},plans,goals,prefs,...(x.academic?{academic:academic(x.academic)}:{}),...(x.schedule8!==undefined?{schedule8:(typeof module!=='undefined'?require('./coordinator-core.js'):Coordinator).validate(x.schedule8)}:{})}
  }
  function syncDecision(base,local,remote){
   if(!remote)return base===null?'upload':'conflict'
@@ -59,6 +67,6 @@ const Life=(()=>{
   work.forEach(w=>{if(w.due<=now||w.state===2||w.state===3)add('work:'+w.org+':'+w.id+':'+w.state+':'+w.due,w.title,w.name+' · '+(w.state===2?'Chờ bạn duyệt':w.state===3?'Cần bổ sung':w.due<now?'Quá hạn':'Hạn hôm nay'),'work',(w.due<now?5:4)+0.1*(w.priority||0)+0.05*(w.importance||0))})
   return result.sort((a,b)=>b.priority-a.priority||a.id.localeCompare(b.id))
  }
- return {snapshot,syncDecision,goal,ratio,badges,reminders,iso}
+ return {academic,snapshot,syncDecision,goal,ratio,badges,reminders,iso}
 })()
 if(typeof module!=='undefined')module.exports=Life

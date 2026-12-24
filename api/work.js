@@ -37,6 +37,7 @@ module.exports=async(req,res)=>{
  if(!user)return denied()
  const {id,name,handle}=user, u={id,name,handle},b=req.body
  if(['personalRead','personalSave'].includes(b.action)){
+  if(b.expectedUid!==undefined&&b.expectedUid!==id)return denied()
   const {orgs:personal,save}=await documents(blob,prefix+'personal/v7/'+hash(id)+'.json')
   const current=personal[0]||{revision:0,data:null,updated:null}
   if(b.action==='personalRead')return res.json({uid:id,...current})

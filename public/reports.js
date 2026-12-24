@@ -55,6 +55,14 @@ async function generateReport(){
  $('#reportOutput').innerHTML=reportStats(stats)+'<div class="line reportExports"><button type="button" class="primary" data-report="xlsx">Xuất Excel (.xlsx)</button><button type="button" data-report="csv">Xuất CSV chi tiết</button><button type="button" data-report="print">In / Lưu PDF</button></div>'+sheets.slice(1).map(s=>'<details open><summary><b>'+esc(s.name)+'</b></summary>'+reportTable(s.rows)+'</details>').join('')
 }
 function downloadReportFile(data,type,ext){
+ if(window.NH_NATIVE)return run(async()=>{
+  const {Filesystem,Share}=window.Capacitor.Plugins
+  const bytes=new Uint8Array(await new Blob([data]).arrayBuffer())
+  let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192))
+  const path='NhipNgay-'+Date.now()+'.'+ext
+  const saved=await Filesystem.writeFile({directory:'CACHE',path,data:btoa(str)})
+  await Share.share({title:'Báo cáo Nhịp Ngày',files:[saved.uri]})
+ })
  const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a')
  a.href=url;a.download='NhipNgay-'+reportResult.kind+'-'+reportResult.a+'_'+reportResult.b+'.'+ext
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)

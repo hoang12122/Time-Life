@@ -16,7 +16,7 @@ async function api(action,data={}){
  $('#account').textContent=social.me?'@'+who().handle:'Đăng nhập'
 }
 function community(){
- if(!social.me)return '<div class="grid"><div class="card"><h2>Đăng nhập Nhịp ngày</h2><p>Đăng nhập để kết bạn, ghép cặp và chọn nơi lưu lịch.</p><form data-social="login">'+input('handle','Tên đăng nhập','text','','autocomplete="username" pattern="[a-zA-Z0-9_]{3,24}"')+input('pass','Mật khẩu từ 10 ký tự','password','','minlength=10 maxlength=150 autocomplete="current-password"')+'<div class="line"><button class="primary" value="login">Đăng nhập</button><button value="signup">Tạo tài khoản</button></div></form></div><div class="card intro"><h2>Mỗi ngày một chút</h2><p>Hẹn bạn học, cùng hoàn thành công việc và theo dõi tiến độ tuần.</p><p>Tạo tài khoản với tên không dấu, số hoặc dấu gạch dưới. Sau khi đăng nhập, vào Hồ sơ → Thiết lập bằng QR để bật Authenticator. Mã dự phòng không thay thế mật khẩu.</p><small>Tài khoản Nhịp ngày tách biệt với tài khoản Google và Microsoft. Hãy dùng mật khẩu riêng.</small></div></div>'
+ if(!social.me)return '<div class="grid"><div class="card"><h2>Đăng nhập Nhịp ngày</h2><p>Đăng nhập để kết bạn, ghép cặp và chọn nơi lưu lịch.</p>'+identityPanel()+'<form data-social="login">'+input('handle','Tên đăng nhập','text','','autocomplete="username" pattern="[a-zA-Z0-9_]{3,24}"')+input('pass','Mật khẩu từ 10 ký tự','password','','minlength=10 maxlength=150 autocomplete="current-password"')+'<div class="line"><button class="primary" value="login">Đăng nhập</button><button value="signup">Tạo tài khoản</button></div></form></div><div class="card intro"><h2>Mỗi ngày một chút</h2><p>Hẹn bạn học, cùng hoàn thành công việc và theo dõi tiến độ tuần.</p><p>Tạo tài khoản với tên không dấu, số hoặc dấu gạch dưới. Sau khi đăng nhập, vào Hồ sơ → Thiết lập bằng QR để bật Authenticator. Mã dự phòng không thay thế mật khẩu.</p><small>Tài khoản Nhịp ngày tách biệt với tài khoản Google và Microsoft. Hãy dùng mật khẩu riêng.</small></div></div>'
  const m=social.me,u=who(),fs=friends()
  let bar='<div class="line">'+face(u)+'<div>'+sb('Làm mới','read')+' '+sb('Đăng xuất','logout')+'</div></div><nav class="sub">'+panes.map(n=>sb(n+(n==='Bạn bè'&&m.requests.length?' ('+m.requests.length+')':''),'pane',n,n===page?'active':'')).join('')+'</nav>'
  let h=''
@@ -89,7 +89,7 @@ function googleLogin(){
  gt=r.access_token;gid=id;localStorage.setItem(cloudPref('gfile'),id);if(!oauth.google)localStorage.gclient=key
  try{const response=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+gid+'?fields=properties(title),sheets(properties(title))',{headers:{Authorization:'Bearer '+gt}})
  const data=await response.json();if(![cfg,check,courses,ex,...types,'Dashboard','Lịch 7 ngày'].every(n=>data.sheets?.some(s=>s.properties.title===n)))throw Error('Kiểm tra quyền và cấu trúc bản V2.0 trên Google Sheets.')
- file={google:true,name:data.properties.title,webUrl:'https://docs.google.com/spreadsheets/d/'+gid+'/edit'};tab=0;await reload();tab=5;render();tell('Đã đọc lịch thành công. Kiểm tra tệp trước khi bật ghi.')
+ file={google:true,id:gid,name:data.properties.title,webUrl:'https://docs.google.com/spreadsheets/d/'+gid+'/edit'};tab=0;await reload();tab=5;render();tell('Đã đọc lịch thành công. Kiểm tra tệp trước khi bật ghi.')
  }catch(e){file=null;gt='';tab=5;render();tell(e.message,true)}
  }}).requestAccessToken()
 }

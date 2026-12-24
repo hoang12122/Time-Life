@@ -1,21 +1,22 @@
 {
   "private": true,
   "scripts": {
-    "build": "node test-coordinator-v8.cjs && node test-life.cjs && node test-shell.cjs && node test-planner.cjs && node test-patch.cjs && node test-reports.cjs && node test-guide.cjs && node test-api.cjs && node test-api.cjs --postgres && node test-work.cjs && node test-projects.cjs && node test-smart.cjs && node test-flow73.cjs && node test-day74.cjs && node test-bridge75.cjs && node test-install751.cjs && node verify.cjs && node integration.cjs && node build-auth.cjs && esbuild login.js --bundle --minify --outfile=public/login.js",
-    "test": "node test-coordinator-v8.cjs && node test-life.cjs && node test-shell.cjs && node test-planner.cjs && node test-patch.cjs && node test-reports.cjs && node test-guide.cjs && node test-api.cjs && node test-api.cjs --postgres && node test-work.cjs && node test-projects.cjs && node test-smart.cjs && node test-flow73.cjs && node test-day74.cjs && node test-bridge75.cjs && node test-install751.cjs && node verify.cjs && node integration.cjs"
+    "build": "node test-account-chain.cjs && node test-alpha2.cjs && node test-coordinator-v8.cjs && node test-life.cjs && node test-shell.cjs && node test-planner.cjs && node test-patch.cjs && node test-reports.cjs && node test-guide.cjs && node test-api.cjs && node test-api.cjs --postgres && node test-work.cjs && node test-projects.cjs && node test-smart.cjs && node test-flow73.cjs && node test-day74.cjs && node test-bridge75.cjs && node test-install751.cjs && node verify.cjs && node integration.cjs && node build-auth.cjs && esbuild login.js --bundle --minify --outfile=public/login.js",
+    "test": "node test-account-chain.cjs && node test-alpha2.cjs && node test-coordinator-v8.cjs && node test-life.cjs && node test-shell.cjs && node test-planner.cjs && node test-patch.cjs && node test-reports.cjs && node test-guide.cjs && node test-api.cjs && node test-api.cjs --postgres && node test-work.cjs && node test-projects.cjs && node test-smart.cjs && node test-flow73.cjs && node test-day74.cjs && node test-bridge75.cjs && node test-install751.cjs && node verify.cjs && node integration.cjs"
   },
   "dependencies": {
     "@azure/msal-browser": "^4.26.0",
-    "esbuild": "^0.25.0",
     "@vercel/blob": "latest",
+    "esbuild": "^0.25.0",
+    "jose": "^6.3.1",
     "otpauth": "9.4.1",
+    "pg": "^8.16.3",
     "qrcode": "1.5.4",
-    "sharp": "^0.34.3",
-    "pg": "^8.16.3"
+    "sharp": "^0.34.3"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0"
   },
   "name": "nhip-ngay",
-  "version": "8.0.0-alpha.1"
+  "version": "8.0.0-alpha.2"
 }

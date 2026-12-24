@@ -31,7 +31,7 @@ function v8View(){
  }
  const card=(title,desc,t)=>'<button class="v8tile" data-a="t'+t+'"><b>'+title+'</b><span>'+desc+'</span></button>'
  if(tab===16)return '<h1>Kết nối</h1><div class="v8tiles">'+card('Cộng đồng','Bạn bè, hồ sơ, bài đăng, nhóm và tin nhắn',6)+card('Doanh nghiệp','Công việc, ca làm, dự án, phân quyền',7)+'</div>'
- return '<h1>Cá nhân</h1><p>Quản lý cuộc sống của bạn, dù có tham gia doanh nghiệp hay không.</p><div class="v8tiles">'+card('Checklist & thói quen','Theo dõi việc thực hiện mỗi ngày',2)+card('Môn học','Môn học, lịch thi và bài tập',4)+card('Nhiệm vụ','Bài tập, công việc cá nhân, tự học',3)+card('Mục tiêu & thành tích','Tiến độ và cân bằng cuộc sống',10)+card('Báo cáo','Tuần, tháng và xuất dữ liệu',8)+card('Lưu trữ','Excel Online, Google Sheets',5)+card('Đồng bộ','Dữ liệu riêng giữa các thiết bị',13)+card('Thông báo','Nhắc việc, chế độ yên tĩnh',11)+card('Hồ sơ','Tài khoản và bảo mật',6)+'</div>'
+ return '<h1>Cá nhân</h1>'+v8Action('Đổi cỡ chữ','font')+'<p>Quản lý cuộc sống của bạn, dù có tham gia doanh nghiệp hay không.</p><div class="v8tiles">'+card('Checklist & thói quen','Theo dõi việc thực hiện mỗi ngày',2)+card('Môn học','Môn học, lịch thi và bài tập',4)+card('Nhiệm vụ','Bài tập, công việc cá nhân, tự học',3)+card('Mục tiêu & thành tích','Tiến độ và cân bằng cuộc sống',10)+card('Báo cáo','Tuần, tháng và xuất dữ liệu',8)+card('Lưu trữ','Excel Online, Google Sheets',5)+card('Đồng bộ','Dữ liệu riêng giữa các thiết bị',13)+card('Thông báo','Nhắc việc, chế độ yên tĩnh',11)+card('Hồ sơ','Tài khoản và bảo mật',6)+'</div>'
 }
 function v8Dialog(op){
  if(file)throw Error('Chuyển về lịch cá nhân trước khi chỉnh lớp V8.')
@@ -63,6 +63,6 @@ function v8WeekChanges(d,b){
  const raw=String(b.label).split('\n')[0],m=raw.match(/(\d\d:\d\d)\s*[–-]\s*(\d\d:\d\d)/)
  if(!m)return ''
  const hm=t=>t.split(':').reduce((a,x)=>a*60+Number(x),0),start=hm(m[1]),end=hm(m[2])||1440
- const rows=Coordinator.personal(d,v8Schedule(),demo.subjects,demo.off).filter(x=>x.source!=='base'&&x.start<Coordinator.abs(d,end<start?1440:end)&&x.end>Coordinator.abs(d,start))
+ const rows=academicDay(d,Coordinator.personal(d,v8Schedule(),demo.subjects,demo.off)).filter(x=>x.source!=='base'&&x.start<Coordinator.abs(d,end<start?1440:end)&&x.end>Coordinator.abs(d,start))
  return rows.map(x=>'<div class="v8weekchange"><small>Điều chỉnh</small> '+esc(bridgeRange(x,d))+' · '+esc(x.title)+'</div>').join('')
 }

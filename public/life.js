@@ -7,19 +7,19 @@ const lifeJSON=(k,def,validate)=>LocalState.parse(localStorage.getItem(lifeKey(k
 const lifeGoals=()=>lifeJSON('goals',[],Array.isArray).filter(g=>{try{Life.goal(g);return true}catch{return false}})
 const lifePrefs=()=>{const p=lifeJSON('prefs',{},v=>v&&typeof v==='object'&&!Array.isArray(v));return {rest:p.rest&&typeof p.rest==='object'&&!Array.isArray(p.rest)?p.rest:{},quiet:!!p.quiet,lead:[15,30,60].includes(p.lead)?p.lead:30,rank:p.rank==='balanced'?'balanced':'deadline'}}
 const lifeMeta=()=>lifeJSON('sync',{enabled:false,base:null},x=>x&&typeof x==='object'&&(x.base===null||typeof x.base==='string'))
-const lifeSet=(k,v)=>localStorage.setItem(lifeKey(k),JSON.stringify(v))
+const lifeSet=(k,v)=>{localStorage.setItem(lifeKey(k),JSON.stringify(v));if(['academic','schedule8','prefs','goals','sync'].includes(k))queuePersonal()}
 const lifeAct=(txt,op,key='',cl='')=>'<button type="button" class="'+cl+'" data-life="'+esc(op)+'" data-key="'+esc(key)+'">'+esc(txt)+'</button>'
 function lifeAccount(){
  demo=LocalState.sample(localStorage.getItem(sampleKey()));planScope='';planReady=false;planDraft=[];lifeWork=[];lifeCloud=[];lifeLoaded='';lifeNoticeError='';lifeSyncStatus='';lifeConflict=false;lifeReminder={}
 }
 function lifeSnapshot(){
- return Life.snapshot({sample:LocalState.sample(localStorage.getItem(sampleKey())),plans:Planner.restore(localStorage.getItem(localPlanKey())),goals:lifeGoals(),prefs:lifePrefs(),...(localStorage.getItem(lifeKey('schedule8'))?{schedule8:v8Schedule()}: {})})
+ return Life.snapshot({sample:LocalState.sample(localStorage.getItem(sampleKey())),plans:Planner.restore(localStorage.getItem(localPlanKey())),goals:lifeGoals(),prefs:lifePrefs(),...(localStorage.getItem(lifeKey('academic'))?{academic:academic()}:{}),...(localStorage.getItem(lifeKey('schedule8'))?{schedule8:v8Schedule()}: {})})
 }
 function lifeApply(data){
  const clean=Life.snapshot(data)
  // The local account scope is separate from guest and all connected workbooks.
  localStorage.setItem(sampleKey(),JSON.stringify(clean.sample));demo=clean.sample
- localStorage.setItem(localPlanKey(),JSON.stringify(clean.plans));lifeSet('goals',clean.goals);lifeSet('prefs',clean.prefs);if(clean.schedule8)lifeSet('schedule8',clean.schedule8);else localStorage.removeItem(lifeKey('schedule8'));planDraft=[];planReady=false
+ localStorage.setItem(localPlanKey(),JSON.stringify(clean.plans));lifeSet('goals',clean.goals);lifeSet('prefs',clean.prefs);if(clean.academic)lifeSet('academic',clean.academic);else localStorage.removeItem(lifeKey('academic'));if(clean.schedule8)lifeSet('schedule8',clean.schedule8);else localStorage.removeItem(lifeKey('schedule8'));planDraft=[];planReady=false
 }
 async function lifeRequest(action,fields={}){
  const uid=lifeUid();if(uid==='guest')throw Error('Đăng nhập Nhịp ngày trước khi đồng bộ.')
@@ -115,7 +115,7 @@ function lifeSyncView(){
  const meta=lifeMeta(),signed=lifeUid()!=='guest'
  return '<div class="line"><h1>Đồng bộ đa thiết bị</h1>'+btn('Lưu trữ','t5')+'</div><section class="card"><h2>'+(signed?(meta.enabled?'Đang bật đồng bộ tự động':'Chưa bật đồng bộ'):'Đăng nhập để đồng bộ')+'</h2><p>'+esc(lifeSyncStatus||'Đồng bộ riêng dữ liệu lịch cá nhân (không kết nối bảng tính), mục tiêu, phiên tập trung và tùy chọn trợ lý giữa các thiết bị.')+'</p>'+
  (!signed?btn('Đăng nhập','t6','primary'):lifeAct(meta.enabled?'Đồng bộ ngay':'Bật và đồng bộ','sync','','primary')+(meta.enabled?lifeAct('Tạm dừng trên máy này','syncOff'):'')+(lifeConflict?'<div class="card"><h2>Chọn bản dữ liệu</h2><p>Chọn bản phù hợp; bản bị thay thế được giữ dự phòng trên máy này.</p>'+lifeAct('Lấy bản máy chủ','syncRemote')+lifeAct('Giữ bản máy này','syncLocal')+'</div>':'')+'<details><summary>Dữ liệu trước V7.0</summary><p>V6.1.0 dùng lịch mẫu chung trên trình duyệt. Chỉ sao chép nếu đó là dữ liệu của bạn; thao tác sẽ thay lịch mẫu của tài khoản trên máy này, không thay bảng tính.</p>'+lifeAct('Sao chép lịch mẫu cũ','importGuest')+(localStorage.getItem(lifeKey('backup'))?lifeAct('Khôi phục bản cục bộ dự phòng','restoreLocal'):'')+'</details>')+
- '<p><small>Dữ liệu đồng bộ theo tài khoản Nhịp ngày qua kho riêng. Không tải bảng tính, OAuth token, nội dung doanh nghiệp hoặc phiên tập trung của bảng tính lên kho cá nhân. Không đồng bộ đồng hồ đang chạy, trạng thái đã đọc/hoãn thông báo hoặc chế độ cho phép ghi Excel. Khi offline vẫn có dữ liệu trên trình duyệt.</small></p></section>'
+ '<p><small>Dữ liệu đồng bộ theo tài khoản Nhịp ngày qua kho riêng. Không tải bảng tính, OAuth token, nội dung doanh nghiệp hoặc phiên tập trung của bảng tính lên kho cá nhân. Không đồng bộ đồng hồ đang chạy, trạng thái đã đọc/hoãn thông báo hoặc chế độ cho phép ghi Excel. Lịch thi và thông tin môn học cũng đồng bộ. Trình duyệt hỗ trợ đồng bộ nền có thể gửi bản đang chờ trong 24 giờ. Khi mở lại ứng dụng, hệ thống kiểm tra lại phiên bản. Không bảo đảm chạy khi đã đóng.</small></p></section>'
 }
 function lifeGoalDialog(action,id){
  const goals=lifeGoals(),g=goals.find(x=>x.id===id)
@@ -172,7 +172,7 @@ setInterval(()=>{
 },45000)
 
 window.addEventListener('storage',e=>{
- if(![sampleKey(),localPlanKey(),lifeKey('goals'),lifeKey('prefs'),lifeKey('marks'),lifeKey('schedule8')].includes(e.key))return
+ if(![sampleKey(),localPlanKey(),lifeKey('goals'),lifeKey('prefs'),lifeKey('marks'),lifeKey('academic'),lifeKey('schedule8')].includes(e.key))return
  if(e.key===sampleKey())demo=LocalState.sample(localStorage.getItem(sampleKey()))
  planReady=false;planDraft=[]
  if(!busy&&!dlg.open&&!workPending&&!file&&[0,1,2,3,4,9,10,11,12,13,14,15,16,18].includes(tab))run(reload)
