@@ -1,0 +1,59 @@
+const flow=require('../public/workflow.js'),{createHash,randomBytes}=require('node:crypto')
+const hash=x=>createHash('sha256').update(x).digest('hex')
+let pool
+async function documents(blob,key){
+ const load=async()=>{const source=await blob.get(key,{access:'private',useCache:false});return {body:source?await new Response(source.stream).json():[],etag:source?.blob?.etag,exists:!!source}}
+ if(process.env.NH_DATABASE_URL){
+ const {Pool}=require('pg')
+ pool??=new Pool({connectionString:process.env.NH_DATABASE_URL,max:3})
+ await pool.query('CREATE TABLE IF NOT EXISTS nh_documents (path text PRIMARY KEY, revision bigint NOT NULL, content jsonb NOT NULL)')
+ let {rows}=await pool.query('SELECT revision,content FROM nh_documents WHERE path=$1',[key])
+ if(!rows.length){
+ const source=await load()
+ await pool.query('INSERT INTO nh_documents VALUES ($1,1,$2::jsonb) ON CONFLICT DO NOTHING',[key,JSON.stringify(source.body)])
+ rows=(await pool.query('SELECT revision,content FROM nh_documents WHERE path=$1',[key])).rows
+ }
+ const {revision,content}=rows[0]
+ return {orgs:content,save:async()=>{const r=await pool.query('UPDATE nh_documents SET revision=revision+1,content=$1::jsonb WHERE path=$2 AND revision=$3',[JSON.stringify(content),key,revision]);if(!r.rowCount)throw Error('conflict')}}
+ }
+ const {body,exists,etag}=await load()
+ return {orgs:body,save:async()=>{
+ if(exists&&!etag)throw Error('conflict')
+ await blob.put(key,JSON.stringify(body),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:exists,...(etag?{ifMatch:etag}:{})})
+ }}
+}
+module.exports=async(req,res)=>{
+ res.setHeader('Cache-Control','private, no-store')
+ if(req.method!=='POST'||req.headers.origin!=='https://'+req.headers.host||!req.headers['content-type']?.startsWith('application/json'))return res.status(403).end()
+ const denied=()=>res.status(401).json({error:'Đăng nhập Nhịp ngày để mở tổ chức.'})
+ if(!req.cookies?.nh)return denied()
+ try{
+ const blob=await import('@vercel/blob')
+ const account=await blob.get('community/v1.json',{access:'private',useCache:false})
+ if(!account)return denied()
+ const {sessions,users}=await new Response(account.stream).json()
+ const user=users.find(u=>u.id===sessions.find(x=>x.h===hash(req.cookies.nh)&&x.until>Date.now())?.uid)
+ if(!user)return denied()
+ const {id,name,handle}=user, u={id,name,handle},b=req.body
+ const {orgs,save}=await documents(blob,'business/workspaces-v5.json')
+ const list=()=>orgs.filter(o=>o.members.some(m=>m.id===id&&m.active))
+ if(b.action==='agenda')return res.json({uid:id,items:list().flatMap(x=>flow.agenda(x,id)).sort(flow.rank(new Date(Date.now()+25200000).toISOString().slice(0,10)))})
+ let o=list().find(o=>o.id===b.org),ticket
+ if(b.action==='read'){if(!b.org)o=list()[0];else if(!o)return res.status(403).json({error:'Không có quyền xem tổ chức.'})}
+ else{
+ if(b.action==='join'){
+ const code=String(b.code||'').trim()
+ o=orgs.find(i=>i.id===code.split('.')[0]);b.digest=hash(code)
+ }
+ if(b.action==='invite'&&o){ticket=o.id+'.'+randomBytes(16).toString('hex');b.digest=hash(ticket)}
+ if(b.action==='create'&&list().filter(z=>z.members[0].id===id).length>=8)return res.status(400).json({error:'Mỗi tài khoản tạo tối đa 8 tổ chức.'})
+ try{o=flow.apply(o,u,b)}catch(e){return res.status(400).json({error:e.message})}
+ if(b.action==='create')orgs.push(o)
+ if(Buffer.byteLength(JSON.stringify(o))>2800000)return res.status(400).json({error:'Tổ chức đã đạt hạn mức dữ liệu. Hãy liên hệ quản trị viên.'})
+ await save()
+ }
+ const current=o?flow.scope(o,id):null
+ if(current)current.members=current.members.map(m=>({...m,name:users.find(x=>x.id===m.id)?.name||m.name}))
+ return res.json({current,uid:id,ticket,orgs:list().map(x=>({id:x.id,name:x.name}))})
+ }catch(e){console.error(e.name);return res.status(409).json({error:'Không lưu được hoặc có người vừa cập nhật. Hãy làm mới và kiểm tra trước khi thử lại.'})}
+}

@@ -1,0 +1,11 @@
+node_modules/
+.vercel/
+.env
+.env.*
+!.env.example
+public/login.js
+public/providers.js
+*.xlsx
+*.csv
+*.pdf
+.DS_Store

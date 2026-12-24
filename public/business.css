@@ -1,0 +1,29 @@
+#spaces{display:flex;gap:6px;flex-wrap:wrap;margin:0 auto;padding:0 4% 12px;max-width:1320px;border:none}#spaces button{background:transparent;color:#d7ede6;border:0;min-height:38px}#spaces button.active,#spaces button:hover{background:#e1f5ea;color:#104b42}main>nav:empty{display:none}main>nav button:nth-child(6){display:block}.bizHome{position:relative;display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:8%;background:linear-gradient(115deg,#103c39,#166658);border-radius:24px;color:white;padding:40px}.bizHome small{color:#b4dbcd;letter-spacing:1px}.bizHome h1{font-size:clamp(30px,4vw,52px);margin:10px 0}.bizHome p{font-size:17px;max-width:450px;margin-bottom:24px;color:#d7ebe4}.bizHome .line,.worknav,.orgTools{justify-content:flex-start}.bizHome .primary{background:#b4f0c9;color:#0d4738}.orgDemo>div{background:#ffffff14;border:1px solid #ffffff35;padding:12px 16px;border-radius:12px;margin:8px 0;display:flex;gap:10px;justify-content:space-between;align-items:center;font-weight:650}.orgDemo small{letter-spacing:0;font-weight:400}.worknav{margin:18px 0;gap:6px}.worknav button,.orgTools button{font-size:14px}.workRow{width:100%;display:grid;grid-template-columns:1fr 145px 85px;gap:15px;align-items:center;text-align:left;border:0;border-bottom:1px solid #e4ece9;border-radius:0;padding:17px 5px;overflow-wrap:anywhere}.workRow b,.workRow small,.history b{display:block}.workRow small{font-weight:400;margin:4px 0}.workRow progress{display:block}.badge{display:inline-block;border-radius:20px;background:#e3edfa;padding:4px 12px;color:#27598c;font-size:13px}.s1{background:#dcf3f1;color:#156761}.s2{background:#fff0c9;color:#855900}.s3,.late{color:#a33b25}.s3{background:#ffe7dd}.s4{background:#daf2dc;color:#236838}.s5{background:#ebedef;color:#58646b}.history{padding:12px 0;border-bottom:1px solid #e2e9e5;white-space:pre-wrap;overflow-wrap:anywhere}.history b{margin:5px 0}.grid .workRow{grid-template-columns:1fr 120px}.grid .workRow span:last-child{grid-column:1/-1}.card .line{overflow-wrap:anywhere}#body h1{overflow-wrap:anywhere}#body details{margin:16px 0}#body select{max-width:100%}
+@media(max-width:820px){#spaces{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:0 2% 10px}#spaces button{font-size:clamp(11px,3.15vw,14px);padding:6px 2px;white-space:normal;line-height:1.25}.bizHome{grid-template-columns:1fr;gap:14px;padding:22px}.orgDemo>div{font-size:13px;padding:9px}.orgDemo small{font-size:11px}.workRow,.grid .workRow{grid-template-columns:1fr 110px;gap:6px}.workRow span:last-child{grid-column:1/-1}.worknav{gap:3px}.worknav button{padding:7px 9px;font-size:13px}#body .line label{max-width:100%}.bizHome .line button{width:100%}}
+.workInbox{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.workInbox button{border:1px solid #e8d4ae;background:#fff5db;color:#755112;font-size:14px}.workInbox button:hover{background:#ffedc0}
+#guide .guideCard{background:#eef8f5;color:#144743;border:1px solid #baded4;border-left:5px solid #237268;margin:0 0 16px;overflow-wrap:anywhere}
+#guide h2{font-size:clamp(19px,3vw,25px);margin:8px 0}
+#guide .line{display:flex;flex-wrap:wrap;gap:8px}
+#guide .gbar{margin-bottom:12px}
+#guide button{min-height:42px;font-size:15px}
+#shiftDays input{width:auto}
+.reportFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:14px 0}
+.reportCard .reportPresets,.reportCard .reportExports{justify-content:flex-start;gap:8px;flex-wrap:wrap}
+.reportCard details{margin:18px 0}
+.reportCard summary{cursor:pointer;padding:10px 0}
+.reportCard table{font-size:13px;min-width:600px}
+.reportCard th{white-space:normal}
+.reportCard td{white-space:normal;min-width:85px}
+.reportStats{grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}
+#printedReport{display:none}
+@media print{
+ @page{size:A4 landscape;margin:12mm}
+ body:has(#printedReport)>:not(#printedReport){display:none!important}
+ #printedReport{display:block;color:#111;font-family:Arial,sans-serif;font-size:10pt}
+ #printedReport .scroll{overflow:visible}
+ #printedReport table{width:100%;border-collapse:collapse;table-layout:auto;font-size:8pt;min-width:0}
+ #printedReport th,#printedReport td{border:1px solid #bbb;padding:5px;white-space:normal;overflow-wrap:anywhere}
+ #printedReport th{background:#eef4f2!important;color:#111!important}
+ #printedReport tr{break-inside:avoid}
+ #printedReport h2{break-after:avoid}
+}
