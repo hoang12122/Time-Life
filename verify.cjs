@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),crypto=require('node:crypto'),{TOTP}=require('otpauth')
+process.env.NH_TOTP_KEY=crypto.randomBytes(32).toString('hex')
+const sec=require('./lib/second.cjs')
+;(async()=>{
+ const user={id:'test',handle:'test'},n=Date.now(),r=await sec.start(user,'session',n)
+ assert(r.image.startsWith('data:image/png;base64,'))
+ const otp=new TOTP({secret:r.secret})
+ const code=otp.generate({timestamp:n})
+ assert(sec.check(user,code,n,true))
+ assert(!sec.check(user,code,n))
+ assert(sec.check(user,otp.generate({timestamp:n+30000}),n+30000))
+ const c=sec.backup()[0];user.mfa.recovery=[sec.digest(c.replace(/-/g,''))]
+ assert(sec.check(user,c,n));assert(!sec.check(user,c,n))
+ assert(!JSON.stringify(user).includes(r.secret))
+ console.log('Authenticator verification passed')
+})().catch(e=>{console.error(e.name);process.exit(1)})

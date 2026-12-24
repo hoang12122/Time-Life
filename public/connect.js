@@ -1,0 +1,30 @@
+const oauth=window.providers||{}, uuidRe=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i,googleRe=/^\d+-[\w-]+\.apps\.googleusercontent\.com$/
+const getKey=g=>g?(oauth.google||localStorage.gclient||''):(oauth.microsoft||localStorage.client||'')
+const getTenant=()=>oauth.microsoft?oauth.tenant||'organizations':localStorage.tenant||'organizations'
+const setupAddress=g=>location.origin+(g?'':'/')
+const cloudPref=k=>'nh.'+(social.me?.id||'guest')+'.'+k
+const cloudPath=()=>localStorage.getItem(cloudPref('path'))||'Personal_Management_System_V2.0.xlsx'
+function storage(){
+ const g=storageMode==='Google',key=getKey(g),shared=g?oauth.google:oauth.microsoft,ok=(g?googleRe:uuidRe).test(key),url=setupAddress(g)
+ const guide=g?
+ '<li>Vào <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud</a>. Tạo hoặc chọn dự án Nhịp Ngày và bật <a href="https://console.cloud.google.com/apis/library/sheets.googleapis.com" target="_blank" rel="noopener">Google Sheets API</a>.</li><li>Mở Google Auth Platform → Branding. Nhập tên và email hỗ trợ. Tại Audience, nếu dùng External ở chế độ Testing, thêm Gmail của bạn vào Test users.</li><li>Trong Data Access, thêm quyền <code>https://www.googleapis.com/auth/spreadsheets</code>.</li><li>Mở <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Clients</a> → Create client → Web application. Dán địa chỉ bên dưới vào Authorized JavaScript origins, sau đó chọn Create.</li><li>Sao chép Client ID kết thúc bằng .apps.googleusercontent.com.</li>':
+ '<li>Mở <a href="https://entra.microsoft.com/" target="_blank" rel="noopener">Microsoft Entra</a> bằng tài khoản cơ quan hoặc trường học. Vào Entra ID → App registrations → New registration.</li><li>Đặt tên Nhịp Ngày. Nếu chỉ dùng trong một tổ chức, chọn Accounts in this organizational directory only.</li><li>Trong Redirect URI, chọn Single-page application (SPA). Dán địa chỉ bên dưới và chọn Register.</li><li>Vào API permissions → Add a permission → Microsoft Graph → Delegated permissions → Files.ReadWrite → Add permissions.</li><li>Trong Overview, sao chép Application (client) ID và Directory (tenant) ID. Nếu tổ chức hạn chế đăng ký hoặc cấp quyền, hãy nhờ quản trị viên phê duyệt.</li>'
+ const connected=file?'<div class="card"><h2>'+esc(file.name)+'</h2><p>'+(file.google?'Google Sheets':'Excel Online')+' · '+(file.edit?'Đã cho phép ghi trong phiên này':'Chỉ đọc')+'</p><div class="line">'+btn(file.edit?'Chuyển sang chỉ đọc':'Cho phép ghi vào tệp','allowEdit','primary')+'<a href="'+esc(file.webUrl)+'" rel="noopener" target="_blank">Mở bảng tính ↗</a>'+sb('Ngắt kết nối','disconnect')+'</div></div>':''
+ return connected+'<div class="line">'+sb('Microsoft · OneDrive','microsoft','',g?'':'active')+sb('Google Sheets','google','',g?'active':'')+'</div><div class="grid"><div class="card"><h2>'+(g?'Google Sheets':'Excel Online')+'</h2><p>'+(g?'Mở bản sao Excel V2.0 trên Google Drive, chọn Tệp → Lưu dưới dạng Google Trang tính. Giữ tên các trang và kiểm tra công thức sau khi chuyển.':'Dùng OneDrive cơ quan hoặc trường học. Tải tệp V2.0 lên OneDrive và nhập đường dẫn tính từ thư mục gốc. OneDrive cá nhân chưa được Excel REST API hỗ trợ.')+'</p><p class="cloudState">'+(shared?'Đã cấu hình Client ID trên Vercel':ok?'Đã lưu Client ID trên trình duyệt này':'Chưa có Client ID · Xem hướng dẫn thiết lập')+'</p>'+
+ (shared?'':g?'<label>Google OAuth Client ID<input id="gclient" autocomplete="off" value="'+esc(key)+'" placeholder="…apps.googleusercontent.com"></label>':'<label>Application (client) ID<input id="client" autocomplete="off" value="'+esc(key)+'" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label><label>Directory (tenant) ID<input id="tenant" autocomplete="off" value="'+esc(localStorage.tenant||'')+'" placeholder="GUID nếu dùng một tổ chức"></label>')+
+ (g?'<label>Liên kết Google Trang tính<input id="gfile" value="'+esc(localStorage.getItem(cloudPref('gfile'))||'')+'" placeholder="https://docs.google.com/spreadsheets/d/…"></label>':'<label>Đường dẫn OneDrive<input id="path" value="'+esc(cloudPath())+'"></label>')+
+ '<p><small>Quyền '+(g?'spreadsheets cho phép đọc và chỉnh sửa các bảng tính Google':'Files.ReadWrite cho phép đọc và sửa các tệp Microsoft')+'. Ứng dụng chỉ đọc tệp đã chọn cho đến khi bạn bật ghi. Dữ liệu mẫu không tự chuyển sang tệp.</small></p><div class="line">'+(!social.me?btn('Đăng nhập Nhịp ngày','t6','primary'):file?'<small>Ngắt kết nối trước khi đổi tệp.</small>':g?sb('Kết nối Google','glink','','primary'):btn('Kết nối Microsoft','login','primary')+(auth?.account?btn('Thử đọc tệp','open')+btn('Đăng xuất Microsoft','logout'):''))+'</div></div><div class="card"><details '+(ok?'':'open')+'><summary>Thiết lập OAuth lần đầu</summary><p>'+(g?'Authorized JavaScript origins':'Redirect URI · SPA')+'</p><div class="line"><code>'+esc(url)+'</code>'+sb('Sao chép','copyUri')+'</div><ol class="steps">'+guide+'</ol><small>Chỉ nhập ID công khai. Không tạo hoặc nhập Client Secret. Để dùng chung, chủ dự án có thể cấu hình '+(g?'GOOGLE_CLIENT_ID':'MICROSOFT_CLIENT_ID và MICROSOFT_TENANT_ID')+' trong Vercel rồi triển khai lại.</small></details></div></div>'
+}
+function verifyTemplate(data,groups){
+ if(!Number.isInteger(week)||week<40000||week>80000||!String(data?.[0]?.[0]||'').includes(':')||!groups?.[0]?.[0]||String(groups[0][0]).startsWith('#'))throw Error('Chưa đọc được lịch V2.0. Hãy kiểm tra công thức, ngày xem tuần và các cột phụ.')
+}
+async function startMicrosoft(){
+ const id=getKey(false)
+ if(!id||!uuidRe.test(id)||!social.me||!window.ms)return
+ const returning=sessionStorage.nhReturn===social.me.id
+ if(!returning&&sessionStorage.nhAccount!==social.me.id)return
+ sessionStorage.removeItem('nhReturn')
+ tab=5;storageMode='Microsoft';render()
+ try{auth=await ms(id,getTenant());if(auth.account){sessionStorage.nhAccount=social.me.id;await openFile()}else{render();tell('Chưa có phiên Microsoft. Hãy đăng nhập lại.',true)}}
+ catch(e){file=null;tab=5;render();tell(e.message?.includes('AADSTS')?'Microsoft từ chối kết nối. Kiểm tra Tenant ID, Redirect URI và quyền ứng dụng.':e.message||'Chưa kết nối Microsoft.',true)}
+}
