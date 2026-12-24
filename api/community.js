@@ -114,7 +114,7 @@ module.exports=async(req,res)=>{
  }else if(a==='group'){
  const members=[...new Set([uid,...(b.members||[]).filter(friend)])]
  if(members.length<2)fail('Hãy chọn bạn cùng nhóm.')
- db.groups.push({id:id(),name:valid(b.text,50),members})
+ const created={id:id(),name:valid(b.text,50),members};db.groups.push(created);groups.push(created)
  }else if(a==='message'){
  if(!group&&!friend(b.target))fail()
  db.messages.push({by:uid,to:b.target,text:valid(b.text,800),at:now})
