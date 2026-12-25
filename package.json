@@ -10,9 +10,7 @@
     "@vercel/blob": "latest",
     "otpauth": "9.4.1",
     "qrcode": "1.5.4",
-    "pg": "^8.16.3"
-  },
-  "devDependencies": {
+    "pg": "^8.16.3",
     "@electric-sql/pglite": "^0.3.0"
   },
   "name": "nhip-ngay",
