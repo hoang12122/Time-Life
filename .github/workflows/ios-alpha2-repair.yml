@@ -137,11 +137,30 @@ jobs:
           path: ${{ runner.temp }}/NhipNgay-iOS-simulator.zip
           if-no-files-found: error
           retention-days: 14
+      - name: Archive unsigned iPhone build
+        run: |
+          set -euo pipefail
+          cd mobile-v8/ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/NhipNgay.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO archive 2>&1 | tee "$RUNNER_TEMP/ios-archive.log"
+          test -d "$RUNNER_TEMP/NhipNgay.xcarchive/Products/Applications/App.app"
+          ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/NhipNgay.xcarchive" "$RUNNER_TEMP/NhipNgay-iOS-unsigned-archive.zip"
+      - name: Upload unsigned iPhone archive
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ios-unsigned-archive-alpha2
+          path: ${{ runner.temp }}/NhipNgay-iOS-unsigned-archive.zip
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ios-build-log-alpha2
-          path: ${{ runner.temp }}/ios-build.log
+          path: |
+            ${{ runner.temp }}/ios-build.log
+            ${{ runner.temp }}/ios-archive.log
           if-no-files-found: ignore
           retention-days: 14

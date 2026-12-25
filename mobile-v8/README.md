@@ -13,7 +13,7 @@ Native projects sinh tái lập bằng CLI pin version và package-lock. Không 
 
 ## Kiểm tra lỗi chờ máy macOS
 
-Workflow `iOS V8 alpha - package and simulator check` tạo hai kết quả riêng. `ios-source-alpha2` là mã nguồn và dự án Xcode để tiếp tục trên Mac. `ios-simulator-alpha2` chỉ xuất hiện khi máy macOS đã biên dịch thành công. Bản simulator không cài được lên iPhone. Cả hai không phải IPA đã ký.
+Workflow `iOS V8 alpha - package and simulator check` tạo ba kết quả riêng. `ios-source-alpha2` là mã nguồn và dự án Xcode để tiếp tục trên Mac. `ios-simulator-alpha2` chỉ xuất hiện khi bản cho trình giả lập biên dịch thành công. `ios-unsigned-archive-alpha2` là archive iPhone chưa ký, chỉ xuất hiện khi build cho thiết bị thành công. Bản simulator và archive chưa ký không cài được lên iPhone. Cả ba không phải IPA đã ký.
 
 Nếu job simulator hiện `Waiting for a runner to pick up this job`, GitHub chưa giao máy macOS. Việc này chưa cho biết Xcode có biên dịch thành công hay không. Xem log sau khi job bắt đầu. Kiểm tra runner, giới hạn sử dụng hoặc thanh toán GitHub khi hàng đợi kéo dài.
 
