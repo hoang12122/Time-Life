@@ -1,7 +1,7 @@
 const fs=require('fs'),assert=require('assert'),crypto=require('crypto');let db=null,etag=0
 const images=new Map(),orgs=[]
 const store={get:async k=>k.includes('pictures/')?images.get(k):db?{stream:db,blob:{etag}}:null,put:async(k,v,o)=>{if(k.includes('pictures/')){assert.equal(o.access,'private');images.set(k,{stream:v});return}if(db)assert.equal(o.ifMatch,etag);db=v;etag++},del:async k=>images.delete(k)}
-const mod={};new Function('module','require','store',fs.readFileSync('api/community.js','utf8').replace("await import('@vercel/blob')","store"))(mod,x=>x==='./work.js'?{documents:async()=>({orgs})}:x==='../lib/second.cjs'?require('./lib/second.cjs'):require(x),store)
+const mod={};new Function('module','require','store',fs.readFileSync('api/community.js','utf8').replace("await import('@vercel/blob')","store"))(mod,x=>x==='./work.js'?{documents:async()=>({orgs})}:x.startsWith('../')?require(x.slice(1)):require(x),store)
 process.env.NH_TOTP_KEY=crypto.randomBytes(32).toString('hex');let cookies={},pass=crypto.randomUUID()
 async function call(u,action,d={}){let result;await mod.exports({method:'POST',headers:{origin:'https://test',host:'test','content-type':'application/json'},cookies:{nh:cookies[u]},body:{action,...d}},{status(){return this},setHeader(k,v){if(k==='Set-Cookie')cookies[u]=v.slice(3).split(';')[0]},send(o){result=o},json(o){result=o}});if(result.error)throw Error(result.error);return result}
 ;(async()=>{

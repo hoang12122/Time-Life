@@ -1,5 +1,6 @@
-const prefix=process.env.VERCEL_ENV==='preview'?'preview-v8/':''
+const prefix=require('../lib/storage-prefix.cjs')()
 const second=require('../lib/second.cjs')
+const Enterprise=require('../lib/enterprise-domain.cjs')
 const {randomBytes,createHash,scryptSync,timingSafeEqual}=require('node:crypto')
 const id=()=>randomBytes(16).toString('hex'),hash=x=>createHash('sha256').update(x).digest('hex'),fail=(message='Không thể thực hiện yêu cầu này.')=>{throw Object.assign(Error(message),{safe:true})}
 const clean=(x,n=500)=>typeof x==='string'?x.trim().slice(0,n):'',valid=(x,n)=>clean(x,n)||fail('Hãy nhập đủ thông tin.')
@@ -11,7 +12,7 @@ module.exports=async(req,res)=>{
  const old=await get(key,{access:'private',useCache:false})
  const db=old?await new Response(old.stream).json():{users:[],sessions:[],posts:[],pairs:[],groups:[],messages:[]}
  const users=db.users,find=x=>users.find(u=>u.id===x),session=hash(req.cookies?.nh || 'none')
- let me=find(db.sessions.find(s=>s.h===session&&s.until>now)?.uid),cookie
+ let sessionRecord=db.sessions.find(s=>s.h===session&&s.until>now),me=find(sessionRecord?.uid),cookie
  async function persist(){
  const data=JSON.stringify(db)
  if(Buffer.byteLength(data)>3500000)fail('Kho thử nghiệm đã đầy.')
@@ -36,14 +37,26 @@ module.exports=async(req,res)=>{
  if(users.length>=120)fail('Đã đạt giới hạn bản thử nghiệm.')
  me={id:id(),handle,salt,pwd:pwd.toString('hex'),name:handle,bio:'',avatar:'',friends:[],requests:[],provider:'Microsoft',goal:'Học cùng'}
  users.push(me)
- }else if(!me||me.subject||!me.pwd||!timingSafeEqual(pwd,Buffer.from(me.pwd,'hex')))fail('Tên đăng nhập hoặc mật khẩu chưa đúng.')
+ }else{
+  if(me?.loginLockedUntil>now)fail('Tạm khóa đăng nhập trong 5 phút sau nhiều lần sai. Hãy thử lại sau.')
+  if(!me||me.subject||!me.pwd||!timingSafeEqual(pwd,Buffer.from(me.pwd,'hex'))){
+   if(me&&!me.subject&&me.pwd){
+    if(!me.loginSince||now-me.loginSince>=900000){me.loginSince=now;me.loginFailures=0}
+    me.loginFailures=(me.loginFailures||0)+1
+    if(me.loginFailures>=5)me.loginLockedUntil=now+300000
+    await persist()
+   }
+   fail('Tên đăng nhập hoặc mật khẩu chưa đúng.')
+  }
+ }
  if(me.mfa){
  if(!b.code)return res.json({needCode:true})
  throttle()
  if(!second.check(me,b.code,now))await rejectCode()
  me.tries=0
  }
- const token=id()+id();db.sessions=db.sessions.filter(s=>s.until>now&&s.h!==session);db.sessions.push({uid:me.id,h:hash(token),until:now+604800000});cookie=token
+ delete me.loginFailures;delete me.loginSince;delete me.loginLockedUntil
+ const token=id()+id();db.sessions=db.sessions.filter(s=>s.until>now&&s.h!==session);sessionRecord={uid:me.id,h:hash(token),until:now+604800000};db.sessions.push(sessionRecord);cookie=token
  }
  if(!me)return res.status(200).json({me:null})
  if(['enroll','enable','disable','renew','cancelEnroll'].includes(a)){
@@ -56,6 +69,7 @@ module.exports=async(req,res)=>{
  if(a!=='enable'&&!second.password(me,b.pass))fail('Mật khẩu Nhịp ngày chưa đúng.')
  if(a==='enroll'){
  if(me.mfa)fail('Tài khoản đã bật xác thực hai bước.')
+ if(!/^[0-9a-f]{64}$/.test(process.env.NH_TOTP_KEY||''))fail('Thiết lập xác thực hai bước chưa sẵn sàng. Hãy liên hệ quản trị viên.')
  out=await second.start(me,session,now)
  }else{
  if(a==='enable'){
@@ -75,7 +89,7 @@ module.exports=async(req,res)=>{
  if(a!=='logout'){
   try{
    const {orgs}=await require('./work.js').documents(blob,prefix+'business/workspaces-v5.json')
-   companies=orgs.filter(o=>o.members.some(x=>x.id===uid&&x.active&&x.role<5)).map(({id,name})=>({id,name}))
+   companies=orgs.filter(o=>Enterprise.allowed(o.domainPolicy,sessionRecord,me,now)&&o.members.some(x=>x.id===uid&&x.active&&x.role<5)).map(({id,name})=>({id,name}))
   }catch{if(b.space?.startsWith?.('org:'))fail('Chưa xác minh được thành viên doanh nghiệp.')}
  }
  const allowed=space=>groups.some(g=>'group:'+g.id===space)||companies.some(o=>'org:'+o.id===space)

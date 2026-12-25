@@ -1,3 +1,13 @@
+## Cải thiện tài khoản V8.0.0-alpha.2
+
+- Tách màn hình đăng nhập và tạo tài khoản, kiểm tra nhập lại mật khẩu và hiển thị lỗi ngay tại biểu mẫu.
+- Nút tài khoản mở thẳng hồ sơ và nút đăng xuất sau khi đăng nhập; bản native chưa có API hiển thị rõ trạng thái chưa kết nối.
+- Giới hạn thử sai mật khẩu theo tài khoản; báo rõ khi máy chủ chưa cấu hình khóa MFA.
+- Thêm yêu cầu xác minh domain bằng DNS TXT và đối chiếu tenant Entra, chính sách doanh nghiệp có xác nhận, kiểm tra khi mời/tham gia và truy cập; không tự ghép tài khoản theo email.
+- Tách namespace Preview `preview-v8-auth2/` để phiên bản cũ không truy cập cùng dữ liệu doanh nghiệp đã áp dụng chính sách mới; không tự chuyển dữ liệu thử cũ.
+- Làm mới cache PWA và bổ sung kiểm thử luồng tạo tài khoản, đăng nhập, xác thực hai bước, đăng xuất và mất kết nối với kho giả lập.
+- Google/Microsoft OAuth, DNS/tenant thật, dịch vụ Preview sau khi cấu hình và bản cài Android/iOS vẫn cần kiểm thử thực tế. Tài khoản cũ chưa tự ghép với Microsoft; chưa phát hành production.
+
 ## Sửa build Vercel V8.0.0-alpha.2
 
 - Chạy Ignored Build Step không phụ thuộc thư mục làm việc, giữ quy tắc Preview và production alpha.

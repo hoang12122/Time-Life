@@ -82,6 +82,7 @@ async function navigate(d){if(file&&tab!==2&&mon(d)!==week){if(!confirm('Thay đ
 function syncToday(){const next=num(businessDay());if(next===today)return false;const follow=day===today;today=next;if(follow&&(!file||mon(next)===week)){day=next;return true}return false}
 async function act(a){
  if(/^t\d{1,2}$/.test(a)||a==='now'||a==='prev'||a==='next'||a.startsWith('date'))syncToday()
+ if(a==='account'){tab=6;if(social.me)page='Hồ sơ';return reload()}
  if(a==='close')return dlg.close();
  if(a==='now')return navigate(today)
  if(a.startsWith('date'))return navigate(+a.slice(4))

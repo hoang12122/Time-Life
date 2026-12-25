@@ -11,4 +11,5 @@
 .largeText .v8slot{grid-template-columns:minmax(108px,auto) 1fr}
 .largeText .v8week table{min-width:1180px;font-size:16px}
 .largeText #spaces button{font-size:16px}
+.account-card{max-width:620px}.account-card h1{font-size:26px}.account-modes{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.account-modes button{flex:1;min-width:120px}.account-card form .line{justify-content:flex-start}.account-card form button[type=submit]{min-width:150px}.account-card small{display:block;margin-top:16px}
 @media(max-width:800px){.largeText #spaces button{font-size:13px;white-space:normal}.largeText .weekbar button{font-size:14px}.largeText .v8slot{display:block}.largeText header button{font-size:15px}}

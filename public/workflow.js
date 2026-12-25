@@ -15,7 +15,7 @@ function scope(o,user){
  const m=o.members.find(x=>x.id===user&&x.active);need(m)
  const tasks=o.tasks.filter(t=>t.to===user||t.from===user||above(o,user,t.to)||(t.state>=4&&above(o,user,t.to,true)))
  const members=o.members.filter(x=>x.id===user||m.role===0||above(o,user,x.id)||above(o,x.id,user)||tasks.some(t=>[t.from,t.to].includes(x.id)))
- return {id:o.id,name:o.name,version:o.version,days:D.visible(o,m,above),overtime:C.visible(o,m),members,tasks:tasks.map(t=>({...t,blocked:S.blocked(o,t)})),incoming:m.role<4?S.shared(o,user,tasks,above):[],projects:Projects.visible(o,user,above,tasks),reportSchedule:o.reportSchedules?.[user]||'off',periodicReports:m.role<4?Projects.reports(o,user,tasks):[],okrs:Objectives.visible(o,user,above),invites:m.role===0?o.invites.map(({digest,...i})=>i):[],audit:m.role===0?o.audit.slice(-80):[]}
+ return {id:o.id,name:o.name,version:o.version,days:D.visible(o,m,above),overtime:C.visible(o,m),members,tasks:tasks.map(t=>({...t,blocked:S.blocked(o,t)})),incoming:m.role<4?S.shared(o,user,tasks,above):[],projects:Projects.visible(o,user,above,tasks),reportSchedule:o.reportSchedules?.[user]||'off',periodicReports:m.role<4?Projects.reports(o,user,tasks):[],okrs:Objectives.visible(o,user,above),invites:m.role===0?o.invites.map(({digest,...i})=>i):[],domainSecurity:m.role===0?{active:o.domainPolicy||null,draft:o.domainDraft||null}:null,audit:m.role===0?o.audit.slice(-80):[]}
 }
 const weights=['Thông thường','Quan trọng','Rất quan trọng']
 const enumIndex=(v,list)=>{if(typeof v==='string'&&/^\d+$/.test(v))v=Number(v);need(Number.isInteger(v)&&v>=0&&v<list.length,'Mức ưu tiên hoặc quan trọng không hợp lệ.');return v}
