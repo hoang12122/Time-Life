@@ -62,8 +62,9 @@ function render(){
  let answered=log?.filter(x=>states.slice(1,3).includes(x)).length||0,done=log?.filter(x=>x===states[1]).length||0,pct=answered?Math.round(done/answered*100)+'%':'—';
  if(tab===0||tab===2){h+='<div class="card"><h2>Thói quen · '+pct+'</h2>'+(log?'<progress value="'+done+'" max="'+(answered||1)+'"></progress>'+habits.map((v,i)=>'<div class="row"><span>'+v+'</span><select aria-label="'+v+'" data-i="'+i+'">'+options(states,log[i])+'</select></div>').join('')+'<small>Tỷ lệ chỉ tính các mục đã đánh giá và có áp dụng.</small>':'Ngày này nằm ngoài checklist 2027–2028.')+'</div>'+(tab===0?'</div>':'')}
  if(tab===1){
- h+='<div class="line">'+btn('‹ Tuần trước','prev')+'<b>'+date(week)+' – '+date(week+6)+'</b>'+btn('Tuần sau ›','next')+'</div><div class="scroll v8week"><table><tr><th>Buổi</th><th>Khung giờ tham chiếu</th>'+days.map((d,i)=>'<th style="background:'+['#426585','#43877F','#bc6f31','#9a7625','#b25057','#826a58','#6b7299'][i]+'">'+d+'</th>').join('')+'</tr>';
- ['06:00–08:00','08:00–09:00','09:00–09:30','09:30–11:30','11:30–14:00','14:00–16:00','16:00–18:00','18:00–19:00','19:00–21:30','21:30–22:00','22:00–sáng'].forEach((time,k)=>{let period={0:[4,'Sáng'],4:[1,'Trưa'],5:[2,'Chiều'],7:[3,'Tối'],10:[1,'Đêm']}[k];h+='<tr>'+(period?'<td rowspan="'+period[0]+'">'+period[1]+'</td>':'')+'<td>'+time+'</td>'+blocks.map(list=>{const b=list.find(b=>b.r===k+5);return b?'<td class="block" style="background:'+b.color+'" rowspan="'+(b.end-b.r+1)+'">'+esc(b.label)+(!file?v8WeekChanges(week+blocks.indexOf(list),b):'')+(b.r===6&&blocks.indexOf(list)<5?'<div data-mixday="'+(week+blocks.indexOf(list))+'"></div>':'')+'</td>':''}).join('')+'</tr>'});h+='</table></div><div class="line">'+btn('Lịch tháng','t15')+btn('Điều chỉnh / thực tế',file?'change':'t18')+btn('Đổi lịch','change')+(file?esc(mode)+' · '+esc(status)+btn('Xem đề xuất','propose')+btn('Xác nhận tuần','confirm','primary'):'')+'</div>'
+ const weekTimelines=!file?days.map((_,i)=>v8WeekTimeline(week+i)):[]
+ h+='<div class="line">'+btn('‹ Tuần trước','prev')+'<b>'+date(week)+' – '+date(week+6)+'</b>'+btn('Tuần sau ›','next')+'</div><p class="v8week-hint">Vuốt ngang bảng để xem đủ 7 ngày.</p><div class="scroll v8week" role="region" aria-label="Bảng lịch 7 ngày, có thể cuộn ngang" tabindex="0"><table><tr><th>Buổi</th><th>Khung giờ tham chiếu</th>'+days.map((d,i)=>'<th style="background:'+['#426585','#43877F','#bc6f31','#9a7625','#b25057','#826a58','#6b7299'][i]+'">'+d+'</th>').join('')+'</tr>';
+ ['06:00–08:00','08:00–09:00','09:00–09:30','09:30–11:30','11:30–14:00','14:00–16:00','16:00–18:00','18:00–19:00','19:00–21:30','21:30–22:00','22:00–sáng'].forEach((time,k)=>{let period={0:[4,'Sáng'],4:[1,'Trưa'],5:[2,'Chiều'],7:[3,'Tối'],10:[1,'Đêm']}[k];h+='<tr>'+(period?'<td rowspan="'+period[0]+'">'+period[1]+'</td>':'')+'<td>'+time+'</td>'+blocks.map((list,i)=>{const b=list.find(b=>b.r===k+5);if(!b)return '';const cell=file?{html:esc(b.label),color:b.color}:v8WeekCell(week+i,b,weekTimelines[i]);return '<td class="block" style="background:'+cell.color+'" rowspan="'+(b.end-b.r+1)+'">'+cell.html+(b.r===6&&i<5?'<div data-mixday="'+(week+i)+'"></div>':'')+'</td>'}).join('')+'</tr>'});h+='</table></div><div class="line">'+btn('Lịch tháng','t15')+btn('Điều chỉnh / thực tế',file?'change':'t18')+btn(file?'Đổi lịch':'Đổi lịch học tối','change')+(file?esc(mode)+' · '+esc(status)+btn('Xem đề xuất','propose')+btn('Xác nhận tuần','confirm','primary'):'')+'</div>'
  }
  if(tab===3)h+='<div class="card"><div class="line"><input type="search" id="queryTask" aria-label="Tìm nhiệm vụ" placeholder="Tìm nhiệm vụ…" value="'+esc(filters)+'"><select aria-label="Nhóm nhiệm vụ" id="typeTask">'+options(['Tất cả',...types.filter((_,i)=>!school||i!==1)],taskView)+'</select>'+btn('＋ Thêm nhiệm vụ','add','primary')+'</div><div id="listTasks">'+taskPanel()+'</div></div>'
  if(tab===4&&!file)h+=studyPanel();else if(tab===4)h+='<div class="card">'+btn('＋ Bài tập hoặc tự học','add','primary')+subjects.map((v,i)=>'<div class="row"><span>MH'+String(i+1).padStart(2,'0')+' &nbsp; '+esc(v||'Chưa đặt tên')+'</span>'+btn('Sửa','edit'+i)+'</div>').join('')+'</div>';
@@ -111,13 +112,36 @@ async function act(a){
  if(a==='add'&&file&&tab!==3){tab=3;await reload()}
  if(a==='add')return modal('Thêm nhiệm vụ','<label>Nhóm<select name="type">'+options(types.filter((_,i)=>!school||i!==1),types[0])+'</select></label>'+input('name','Tên nhiệm vụ','text','','maxlength=100')+input('due','Hạn hoàn thành','date',fmt(day))+input('minutes','Thời lượng (phút)','number',60,'min=1 max=10000')+input('priority','Quan trọng (1–5)','number',3,'min=1 max=5')+input('goal','Mục tiêu (1–5)','number',3,'min=1 max=5'),async v=>{
  v.name=v.name.trim();if(!v.name||!Number.isInteger(num(v.due))||!Number.isInteger(+v.minutes)||+v.minutes<1||+v.minutes>10000)throw Error('Kiểm tra tên, hạn và thời lượng nhiệm vụ.');const k=types.indexOf(v.type);if(k<0)throw Error('Nhóm nhiệm vụ không hợp lệ.');if(file){let data=rows[k],i=data.findIndex(r=>r.slice(1).every(x=>x===''));if(i<0)throw Error('Không còn dòng trống trong nhóm.');await write(v.type,'C'+(6+i)+':I'+(6+i),[data[i].slice(1)],[[v.name,'',num(v.due),+v.minutes,+v.priority,+v.goal,['Bài tập','Nhiệm vụ','Tự học'][k]]])}else{demo.tasks.push([v.name,num(v.due),+v.minutes,v.type,'',false,+v.priority,+v.goal]);save()}filters='';taskView='Tất cả';tab=3})
- if(a==='change')return modal('Điều chỉnh lịch',input('date','Ngày','date',fmt(day))+(file?input('start','Bắt đầu','time','19:00','step=1800')+input('end','Kết thúc','time','21:30','step=1800')+'<label>Thay bằng<select name="code">'+options(['FREE','NN','TH','TT','CV','CN','BT',...Array.from({length:15},(_,i)=>'MH'+String(i+1).padStart(2,'0'))],'FREE')+'</select></label><small>FREE giải phóng giờ, NN nghỉ, TH tự học, TT thể thao, CV công việc, CN cá nhân, BT bài tập, MH mã môn.</small>'+input('reason','Lý do','text','Nghỉ học'):'<p>Bản thử chuyển giữa nghỉ học và đi học tối ngày thường.</p>'),async v=>{
- const d=num(v.date);if(!file){if(d-mon(d)>4)throw Error('Chọn ngày từ thứ Hai đến thứ Sáu.');demo.off[d]=!demo.off[d];save();day=d;return}
+ if(a==='change'){
+ const source=file,owner=lifeUid()
+ modal(file?'Điều chỉnh lịch':'Lịch học buổi tối',input('date','Ngày','date',fmt(day))+(file?input('start','Bắt đầu','time','19:00','step=1800')+input('end','Kết thúc','time','21:30','step=1800')+'<label>Thay bằng<select name="code">'+options(['FREE','NN','TH','TT','CV','CN','BT',...Array.from({length:15},(_,i)=>'MH'+String(i+1).padStart(2,'0'))],'FREE')+'</select></label><small>FREE giải phóng giờ, NN nghỉ, TH tự học, TT thể thao, CV công việc, CN cá nhân, BT bài tập, MH mã môn.</small>'+input('reason','Lý do','text','Nghỉ học'):'<p id="schoolCurrent" aria-live="polite"></p><label>Buổi tối hôm đó<select name="school" required><option value="">Chọn một phương án</option><option value="school">Có học theo lịch</option><option value="rest">Không học · ưu tiên nghỉ ngơi</option></select></label><small>Áp dụng cho 19:00–21:30 từ thứ Hai đến thứ Sáu. Phiên đã xác nhận vẫn được giữ. Muốn thay bằng hoạt động khác, mở Điều chỉnh / thực tế.</small>'),async v=>{
+ if(file!==source||lifeUid()!==owner)throw Error('Tài khoản hoặc nguồn lịch đã thay đổi. Hãy mở lại biểu mẫu.')
+ const d=num(v.date);if(!Number.isInteger(d)||d<40000||d>80000)throw Error('Chọn ngày hợp lệ.');if(!file){
+ if(d-mon(d)>4)throw Error('Chọn ngày từ thứ Hai đến thứ Sáu.')
+ if(!['school','rest'].includes(v.school))throw Error('Chọn có học hoặc không học.')
+ const evening={start:Coordinator.abs(d,1140),end:Coordinator.abs(d,1290)}
+ if(academicDay(d,Coordinator.personal(d,v8Schedule(),demo.subjects,demo.off)).some(x=>x.source!=='base'&&Coordinator.over(x,evening)))throw Error('Buổi tối đã có lịch lặp, điều chỉnh hoặc lịch thi. Hãy xem Điều chỉnh / thực tế hoặc Môn học trước.')
+ if(v.school==='rest')demo.off[d]=true;else delete demo.off[d]
+ planReady=false;planDraft=[];save();day=d;return}
  const time=t=>{let [h,m]=t.split(':').map(Number);return (h*60+m)/1440},start=time(v.start),end=time(v.end);if(end<=start)throw Error('Giờ kết thúc phải sau giờ bắt đầu.');
  const config=await read(cfg,'C8:C9');if(config[0][0]==='Đã xác nhận')throw Error('Chuyển về Xem đề xuất ở Lịch 7 ngày trước khi sửa.');
  let data=await read(ex,'B6:F105');if(data.some(r=>r[0]===d&&r[1]<end&&r[2]>start))throw Error('Trùng ngoại lệ đã có. Kiểm tra trong Excel.');
  let i=data.findIndex(r=>r.every(x=>x===''));if(i<0)throw Error('Đã hết dòng trống.');await write(ex,'B'+(6+i)+':F'+(6+i),[data[i]],[[d,start,end,v.code,v.reason]])
  })
+ if(!source&&form.elements?.date&&form.querySelector('#schoolCurrent')){
+  const current=()=>{
+   const d=num(form.elements.date.value),out=form.querySelector('#schoolCurrent')
+   if(!out)return
+   if(!Number.isInteger(d)||d<40000||d>80000){out.textContent='Chọn một ngày hợp lệ.';return}
+   if(d-mon(d)>4){out.textContent='Lựa chọn này chỉ áp dụng từ thứ Hai đến thứ Sáu.';return}
+   const evening={start:Coordinator.abs(d,1140),end:Coordinator.abs(d,1290)}
+   const changed=academicDay(d,Coordinator.personal(d,v8Schedule(),demo.subjects,demo.off)).some(x=>x.source!=='base'&&Coordinator.over(x,evening))
+   out.textContent=changed?'Ngày này có lịch điều chỉnh hoặc lịch thi; hãy xem chi tiết trước.':demo.off[d]?'Hiện tại: không học, ưu tiên nghỉ ngơi.':'Hiện tại: học theo lịch.'
+  }
+  form.elements.date.addEventListener('change',current);current()
+ }
+ return
+ }
  if(a==='confirm'||a==='propose'){
  const old=await read(cfg,'C8:C9');if(a==='confirm'&&(mode!=='Đề xuất'||+metrics[5]!==0||+((await read(cfg,'C7'))[0][0])!==week))throw Error('Tải lại và xem đề xuất, xử lý cảnh báo trước khi xác nhận.');
  if(a==='confirm'&&!confirm('Xác nhận tuần '+date(week)+' trong Excel?'))return;
