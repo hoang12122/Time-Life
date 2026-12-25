@@ -1,10 +1,16 @@
-# Nhịp ngày V7.5.1 · Time-Life
+# Nhịp Ngày V8.0.0-alpha.2 · Time-Life
 
 > Good for you, Manage time, Good for live
 
 Xem [CHANGELOG.md](CHANGELOG.md) và [RELEASE_WORKFLOW.md](RELEASE_WORKFLOW.md) để theo dõi các phiên bản và quy trình cập nhật.
 
 Ứng dụng quản lý thời gian cá nhân, học tập và công việc doanh nghiệp bằng tiếng Việt. Giao diện web responsive, hỗ trợ cài đặt PWA trên PC, Android và iOS.
+
+Mã trên `main` tích hợp V8 alpha.2, bản sửa build Vercel và quy trình đóng gói iOS. Đây là bản tích hợp để kiểm thử, chưa phải V8.0.0 ổn định. OAuth Google/Microsoft cần cấu hình riêng trên máy chủ. Đồng bộ Excel/Sheets, thông báo và cài đặt trên thiết bị thật cần nghiệm thu theo [hướng dẫn V8](docs/v8/05-ALPHA2.md). App native mặc định chạy ngoại tuyến nếu chưa cấu hình API. Bản archive iPhone chưa ký không cài được trên thiết bị.
+
+Để giữ điều kiện chỉ phát hành sau nghiệm thu, `vercel.json` bỏ qua Git deployment production khi phiên bản còn alpha. Preview vẫn được build. Nếu `VERCEL_ENV` không được Vercel cung cấp, bước build được bỏ qua để tránh triển khai nhầm. Người quản lý phát hành cần kiểm tra cấu hình và bỏ chặn này khi bản ổn định đã đạt điều kiện. Người có quyền trong Vercel vẫn có thể chủ động bỏ qua Ignored Build Step khi redeploy, vì vậy bước này không thay thế kiểm soát quyền triển khai.
+
+Không tự sao chép dữ liệu preview vào production. Kiểm tra quyền và sao lưu trước khi chuyển dữ liệu thật. Lịch và thông tin học tập cá nhân chỉ đồng bộ giữa thiết bị khi người dùng bật đồng bộ, có đăng nhập và xử lý xung đột nếu có. Các ghi chú phiên bản cũ bên dưới mô tả chức năng tương ứng tại thời điểm phát hành.
 
 ## Chức năng
 
@@ -22,7 +28,7 @@ Xem [CHANGELOG.md](CHANGELOG.md) và [RELEASE_WORKFLOW.md](RELEASE_WORKFLOW.md) 
 - Gợi ý chia các phiên tối đa 30 phút, cách nhau ít nhất 30 phút. Chỉ dùng khung tự học, bài tập hoặc trống chung, không tự đổi lịch trường, nghỉ ngơi, ngủ, thể thao hay công việc. Trong bản mẫu, nếu đã đổi lịch thành nghỉ học, có thể chủ động cho phép dùng 19:00–20:30.
 - Bảng tính PMS V2.0: đọc tuần đang mở, ô lịch không cảnh báo và chưa được gắn nhiệm vụ cụ thể, cảnh báo nghỉ, số phút thực tế/còn lại trong Nhiệm vụ tồn đọng; ngày cần ưu tiên nghỉ bị loại. Không chỉnh sửa công thức hoặc form 7 ngày.
 - Xác nhận hoặc bỏ qua từng gợi ý; kiểm tra lại nguồn lịch và số phút trước khi xác nhận/bắt đầu. Phiên bị trùng hoặc đổi lịch được đánh dấu cần kiểm tra; bỏ phiên và tạo lại gợi ý. Phiên quá hạn chưa ghi nhận được đưa trở lại số phút cần xếp, có thể chuyển sang tuần sau. Giờ nghỉ không bị ép bù.
-- Phiên tập trung lưu riêng trên trình duyệt theo tài khoản và nguồn lịch, không đồng bộ sang bảng tính hay thiết bị khác, không tự đánh dấu nhiệm vụ gốc hoàn tất. Với Excel, dùng số phút lớn hơn giữa phút thực tế trong bảng và phút đã ghi nhận cục bộ để tránh tính hai lần; nếu hai nguồn là các phiên khác nhau, kết quả còn lại có thể cao hơn thực tế.
+- Phiên tập trung lưu theo tài khoản và nguồn lịch, không tự đánh dấu nhiệm vụ gốc hoàn tất. Phiên lịch cá nhân có thể đồng bộ giữa thiết bị khi người dùng bật đồng bộ. Phiên gắn với bảng tính hiện lưu trên trình duyệt, không ghi trực tiếp vào workbook. Với Excel, dùng số phút lớn hơn giữa phút thực tế trong bảng và phút đã ghi nhận cục bộ để tránh tính hai lần; nếu hai nguồn là các phiên khác nhau, kết quả còn lại có thể cao hơn thực tế.
 - Khi đang ở giờ làm, thẻ gợi ý việc doanh nghiệp có danh sách 10 việc ưu tiên đầu tiên; chọn một việc cụ thể để xem hoặc mở. Không thay đổi điểm ưu tiên hay quyền giao việc.
 
 ## Phát triển

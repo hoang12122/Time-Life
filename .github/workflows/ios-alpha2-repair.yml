@@ -2,7 +2,7 @@ name: iOS V8 alpha - package and simulator check
 on:
   workflow_dispatch:
   push:
-    branches: ['fix/ios-packaging-alpha2']
+    branches: ['main', 'integration/v8.0.0-main', 'fix/ios-packaging-alpha2']
 
 permissions:
   contents: read

@@ -1,0 +1,94 @@
+{
+  "id": "51302740-6640-4792-b309-c37cdd1598b4",
+  "name": "Tổ chức thử V6",
+  "version": 7,
+  "members": [
+    {
+      "id": "admin",
+      "name": "admin",
+      "handle": "admin",
+      "unit": "Ban quản trị",
+      "role": 0,
+      "boss": "",
+      "active": true
+    },
+    {
+      "id": "lead",
+      "name": "lead",
+      "handle": "lead",
+      "role": 2,
+      "unit": "Bảo trì",
+      "boss": "admin",
+      "active": true
+    },
+    {
+      "id": "staff",
+      "name": "staff",
+      "handle": "staff",
+      "role": 4,
+      "unit": "Bảo trì",
+      "boss": "lead",
+      "active": true
+    }
+  ],
+  "tasks": [
+    {
+      "id": "79673133-75e8-4916-98c6-840e86174858",
+      "num": 1,
+      "title": "Kiểm tra thiết bị",
+      "detail": "Dữ liệu mẫu",
+      "due": "2027-03-15",
+      "priority": 1,
+      "importance": 2,
+      "from": "lead",
+      "to": "staff",
+      "parent": "",
+      "state": 1,
+      "percent": 0,
+      "history": [
+        {
+          "by": "lead",
+          "at": 1798070460000,
+          "label": "Giao cho @staff · hạn 2027-03-15",
+          "note": ""
+        },
+        {
+          "by": "staff",
+          "at": 1798070460000,
+          "label": "Nhận việc",
+          "note": ""
+        }
+      ],
+      "created": 1798070460000,
+      "updated": 1798070460000
+    }
+  ],
+  "invites": [],
+  "audit": [
+    {
+      "at": 1798070400000,
+      "by": "admin",
+      "note": "Tạo tổ chức"
+    },
+    {
+      "at": 1798070460000,
+      "by": "admin",
+      "note": "Tạo lời mời @lead · Trưởng phòng"
+    },
+    {
+      "at": 1798070460000,
+      "by": "lead",
+      "note": "lead tham gia · Trưởng phòng"
+    },
+    {
+      "at": 1798070460000,
+      "by": "admin",
+      "note": "Tạo lời mời @staff · Nhân viên"
+    },
+    {
+      "at": 1798070460000,
+      "by": "staff",
+      "note": "staff tham gia · Nhân viên"
+    }
+  ]
+}

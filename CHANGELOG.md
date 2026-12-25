@@ -1,3 +1,12 @@
+## Tích hợp V8.0.0-alpha.2 trên main
+
+- Hợp nhất mã V8 alpha.2 và quy trình build iOS từ nhánh sửa lỗi. Không đổi nhãn alpha hay công bố bản ổn định.
+- Áp dụng bản sửa PGlite cho build V8, giữ các bài kiểm thử PostgreSQL khi cài chỉ production.
+- Kiểm thử tổ chức mẫu V6.0.1 với API V8 trên Blob giả lập và PGlite, bao gồm phạm vi xem và cập nhật nhiệm vụ. Không kiểm thử trên dữ liệu doanh nghiệp thật.
+- Mở workflow iOS cho nhánh tích hợp và main. Bản simulator và archive thiết bị chưa ký không phải ứng dụng đã nghiệm thu trên iPhone.
+- Bỏ qua Git deployment production của bản alpha để duy trì điều kiện nghiệm thu trước phát hành. Vercel Preview vẫn chạy.
+- OAuth nhà cung cấp thật, đồng bộ bảng tính thật, ký iOS và kiểm thử trên thiết bị vẫn cần cấu hình và nghiệm thu. Không tự chuyển dữ liệu từ preview sang production.
+
 ## V8.0.0-alpha.2 · Thử nghiệm nội bộ
 Đăng nhập OIDC web, ngoại lệ V8 sang bảng tính có xác nhận, môn và lịch thi liên kết trợ lý, tăng cỡ chữ, hàng đợi PWA, chia sẻ tệp qua native. Chi tiết và giới hạn trong docs/v8/05-ALPHA2.md.
 
