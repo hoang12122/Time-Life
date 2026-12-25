@@ -1,4 +1,5 @@
 function securityCard(){
+ if(social.me.federated)return '<section class="card">Quản lý xác thực hai bước tại nhà cung cấp đăng nhập của bạn.</section>'
  const on=social.me.twoStep
  return '<div class="card"><h2>Xác thực hai bước</h2><p>'+(on?'Đã bật · Còn '+social.me.remaining+' mã dự phòng.':'Chưa bật. Quét QR một lần bằng Google Authenticator hoặc Microsoft Authenticator, sau đó dùng mã 6 số để đăng nhập.')+'</p><div class="line">'+(on?securityBtn('renew','Tạo lại mã dự phòng')+securityBtn('disable','Tắt xác thực'):securityBtn('enroll','Thiết lập bằng QR'))+'</div></div>'
 }

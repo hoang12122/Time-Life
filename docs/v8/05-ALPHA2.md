@@ -1,0 +1,22 @@
+# V8.0.0-alpha.2 · Hướng dẫn kiểm thử
+Nhánh riêng, không phát hành production. Preview dùng cùng vùng thử nghiệm V8. Chỉ nhập dữ liệu giả. Trước khi đổi phiên bản, giữ bản sao dữ liệu. Alpha.1 không hiểu trường academic nên không sử dụng hai phiên bản để cùng ghi một tài khoản.
+
+## Đăng ký bằng Google hoặc Microsoft trên web
+Chọn hostname cố định cho Preview được phép dùng. Ở Google Cloud tạo OAuth client kiểu Web application, ở Microsoft Entra tạo App registration với nền tảng Web cho máy chủ. Đăng ký đúng https://HOST/api/identity làm redirect URI cho bên tương ứng. Không dùng URL có token chia sẻ. Nếu dùng đồng thời trình kết nối bảng tính, thêm https://HOST làm JavaScript origin cho Google và https://HOST/ làm SPA redirect cho MSAL. Chọn loại tài khoản Microsoft phù hợp và cấp quyền bảng tính riêng khi kết nối. Thêm tài khoản kiểm thử Google nếu ứng dụng giới hạn đối tượng.
+Trong Vercel Settings → Environment Variables chọn Preview của nhánh, nhập GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET hoặc MICROSOFT_CLIENT_ID và MICROSOFT_CLIENT_SECRET, thêm MICROSOFT_TENANT_ID nếu cần. Chỉ nhập secret trong cấu hình bảo mật máy chủ. Triển khai lại, thử từ Kết nối → Cộng đồng. Không đưa secret vào mã nguồn, ảnh hoặc chat. Cấu hình máy chủ khác với Client ID riêng cho màn hình Lưu trữ.
+Kiểm tra lần đầu tạo hồ sơ, lần sau nhận đúng ID, hủy không tạo tài khoản, đăng xuất xóa phiên. Không tự gộp tài khoản theo email. Ứng dụng native chưa có luồng chuyển trình duyệt ngoài cho OAuth. Dùng xác thực hai bước tại nhà cung cấp cho tài khoản liên kết.
+Tài liệu https://developers.google.com/identity/openid-connect/openid-connect và https://learn.microsoft.com/entra/identity-platform/v2-oauth2-auth-code-flow
+
+## Quy trình kiểm thử thực tế
+1. Tạo môn tại Cá nhân → Môn học, nhập giảng viên, phòng, tài liệu, thêm thi. Tạo kế hoạch 14 ngày, xác nhận phiên. Kiểm tra không xếp vào giờ thi hoặc sau ngày thi. Hủy thi, kiểm tra phiên cũ được cảnh báo. Các trường chi tiết hiện thuộc lịch cá nhân, chưa cập nhật sheet danh mục. Môn buổi tối mặc định theo năm ngày trong tuần.
+2. Đăng nhập trước khi tạo ngoại lệ. Tạo ở Lịch → Điều chỉnh / thực tế. Lưu trữ → kết nối bản sao V2 → cho phép ghi → Xem và đồng bộ ngoại lệ. Kiểm tra từng dòng trước khi đồng ý, mở tệp đối chiếu B6:F105. Giữ giờ nửa tiếng, trong 2027–28. Chạy lại, kiểm tra không trùng. Không tự xóa hoặc cập nhật dòng cũ. Bỏ qua mã môn chưa ánh xạ. Dừng khi có lỗi giữa chừng, kiểm tra số dòng trước khi thử lại. Không bảo đảm giao dịch nguyên tử nếu nhiều người cùng sửa.
+3. Trên hai thiết bị bật đồng bộ. Thiết bị A offline chỉnh lịch, đóng, bật mạng. Kiểm tra B trước và sau khi A mở lại. Worker chỉ gửi bản chờ khi trình duyệt hỗ trợ và phiên hợp lệ, có kiểm tra bản gốc, tuổi hàng đợi và UID. Chỉnh B trong lúc A offline để kiểm tra xung đột. Không cam kết đồng bộ sau khi buộc dừng ứng dụng. Không có push doanh nghiệp.
+4. Trên Android và iOS thật thử cho phép/từ chối thông báo, bắt đầu, tạm dừng và kết thúc khi khóa màn hình. Thử chia sẻ XLSX/CSV qua hộp thoại hệ điều hành, kiểm tra tệp nhận. Native CI mặc định ngoại tuyến. Cần cấu hình NH_NATIVE_API qua workflow_dispatch với Preview được phép truy cập để thử tài khoản.
+5. Trên tổ chức thử được phép, mỗi vai trò dùng tài khoản riêng. Chủ sở hữu mời các cấp, trưởng nhóm giao việc, nhân viên báo khó khăn, cập nhật và trình, quản lý duyệt. Kiểm tra ngoài phạm vi và người ngoài bị từ chối, lịch thi và giờ ngủ không lộ. Không sử dụng tài khoản sản xuất để tạo việc giả.
+6. Mời người dùng tự nguyện ở nhóm 18–30, 31–50, trên 50. Mỗi người tự tìm việc tiếp theo, đổi cỡ chữ, hủy lớp, tạo lịch thi, xác nhận phiên học và xuất báo cáo. Ghi mã ẩn danh, nhóm tuổi, thiết bị, nhiệm vụ, thời gian, số lần cần trợ giúp, lỗi và phản hồi. Cần sửa nếu mất dữ liệu, lộ thông tin hoặc không thể hoàn tất. Không tự điền kết quả.
+
+## Bằng chứng đã có
+- test-account-chain.cjs thực thi API đăng ký và đăng nhập sáu tài khoản, phân cấp 0–4 và người ngoài, kho tạm trong bộ nhớ. Mô phỏng plugin nhắc phiên.
+- test-alpha2.cjs dùng ID token ký bởi khóa thử, kiểm tra nonce, hạn và audience. Kiểm tra logic trùng ngoại lệ qua adapter giả và sự kiện sync giả.
+- browser-check.mjs chạy Chromium 360/1280, 8 màn hình mỗi kích thước gồm tăng cỡ chữ, môn, thi và kế hoạch. Đã kiểm tra tải tệp XLSX/CSV trên trình duyệt. API tài khoản trong kiểm thử giao diện được mô phỏng.
+- Chưa có nghiệm thu OAuth thật, workbook thật, thiết bị vật lý, tài khoản doanh nghiệp thật và người dùng nhiều độ tuổi. Chặn phát hành ổn định.

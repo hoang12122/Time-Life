@@ -1,0 +1,11 @@
+const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process')
+const root=__dirname,dir=path.join(root,'mobile-v8/www'),origin=process.env.NH_NATIVE_API||''
+if(origin&&(!/^https:\/\/[a-z0-9][a-z0-9.-]+\.vercel\.app$/i.test(origin)))throw Error('Use an exact HTTPS Vercel preview origin, not a production endpoint or arbitrary URL.')
+execFileSync(process.execPath,['build-auth.cjs'],{cwd:root,stdio:'inherit'})
+execFileSync(path.join(root,'node_modules/.bin/esbuild'),['login.js','--bundle','--minify','--outfile=public/login.js'],{cwd:root,stdio:'inherit'})
+fs.rmSync(dir,{recursive:true,force:true});fs.cpSync(path.join(root,'public'),dir,{recursive:true})
+const index=path.join(dir,'index.html'),html=fs.readFileSync(index,'utf8').replace('<script async src="https://accounts.google.com/gsi/client"></script>','').replace('<script src="/install.js">','<script src="/native-config.js"></script><script src="/native-runtime.js"></script><script src="/install.js">')
+fs.writeFileSync(index,html)
+fs.writeFileSync(path.join(dir,'native-config.js'),'window.NH_NATIVE_API='+JSON.stringify(origin)+';')
+if(/server\.url|https:\/\/[^"]+\.vercel\.app/.test(JSON.stringify(require('./mobile-v8/capacitor.config.json'))))throw Error('Remote launcher forbidden.')
+console.log('Packaged local V8 UI; '+fs.readdirSync(dir).length+' assets. API: '+(origin||'offline only'))

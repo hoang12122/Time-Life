@@ -1,4 +1,4 @@
-let guideSlots=null,guideSeq=0,guideManual=null,guideChoice='',guideLast='',guideMode=''
+let guideSlots=null,guideSeq=0,guideManual=null,guideChoice='',guideLast='',guideMode='',guideQueue=false
 function inShift(p,i,time,slots){
  if(p.mode==='off'||i<0||i>6)return false
  const [h,m]=time.split(':').map(Number)
@@ -32,7 +32,7 @@ async function refreshGuide(){
  if(!el||tab!==0||document.hidden||!id||fmt(day)!==now){guideManual=null;if(el)el.innerHTML='';return}
  const p=guidePrefs(),auto=inShift(p,day-week,timeNow(),guideSlots)&&localStorage.getItem(p.key+'-hide')!==now
  const key=[id,now,auto,p.mode,preview].join('/')
- if(guideMode!==key){guideManual=null;guideChoice='';guideMode=key}
+ if(guideMode!==key){guideManual=null;guideChoice='';guideQueue=false;guideMode=key}
  const settings=guideButton('settings','Tùy chỉnh'),draw=html=>{if(el.innerHTML!==html&&el._html!==html||!el.innerHTML){el.innerHTML=html;el._html=html}}
  const bar=s=>'<div class="line gbar">'+s+settings+'</div>'
  if(!auto&&!guideManual){el._items=[];guideLast='';draw(bar(guideButton('show',preview?'Xem việc mẫu':'Xem việc cơ quan')));return}
@@ -47,12 +47,16 @@ async function refreshGuide(){
  }
  }catch{if(seq===guideSeq){el._items=[];guideLast='';draw(bar(guideButton('show','Chưa tải được việc · Thử lại')))};return}
  if(seq!==guideSeq||id!==guideUser()||!el.isConnected||document.hidden)return
+ lifeCacheAgenda(items)
+ const minute=planNow().nowMinute
+ items=items.filter(t=>(!t.start||t.start<=now)&&(!auto||!t.shift||day-week<5&&Coord.on(t.shift,minute))).sort(Coord.compare)
  const hide=guideButton('hide',auto?'Ẩn hôm nay':'Thu gọn')
  if(!items.length){el._items=[];guideLast='';draw(bar('Chưa có việc cần xử lý. '+hide));return}
+ const queue=guideQueue?'<div class="guideQueue"><p><small>Thứ tự gợi ý dựa trên ưu tiên, mức quan trọng, hạn và việc cần bổ sung. Bạn có thể chọn việc khác.</small></p>'+items.slice(0,10).map((x,i)=>'<button type="button" data-guide="pick:'+i+'"><span><b>'+esc(x.title)+'</b><small>'+esc(x.name)+' · '+W.levels[x.priority]+' · '+W.weights[x.importance]+'</small></span><small>'+localDay(x.due)+'</small></button>').join('')+(items.length>10?'<small>Hiện 10 việc đầu; dùng Việc khác để xem thêm.</small>':'')+'</div>':''
  const index=Math.max(0,items.findIndex(x=>x.id===guideChoice)),t=items[index]
  guideLast=t.id
  const due=t.due<now?'Quá hạn từ '+localDay(t.due):t.due===now?'Hạn hôm nay':t.due===fmt(day+1)?'Hạn ngày mai':'Hạn '+localDay(t.due)
- draw('<section class="card guideCard"><div class="line"><b>'+(preview?'MẪU · ':'')+(index?'Việc khác':'Gợi ý lúc này')+' · '+(index+1)+'/'+items.length+'</b>'+settings+'</div><small>'+esc(t.name)+' · '+['Chờ bạn nhận','Đang làm','Chờ bạn duyệt','Cần bổ sung'][t.state]+'</small><h2>'+esc(t.title)+'</h2><p>'+due+' · Ưu tiên '+W.levels[t.priority].toLowerCase()+' · '+W.weights[t.importance]+'</p><div class="line">'+guideButton('open','Mở việc','primary')+(items.length>1?guideButton('next','Việc khác'):'')+hide+'</div></section>')
+ draw('<section class="card guideCard"><div class="line"><b>'+(preview?'MẪU · ':'')+(index?'Việc khác':'Gợi ý lúc này')+' · '+(index+1)+'/'+items.length+'</b>'+settings+'</div><small>'+esc(t.name)+' · '+['Chờ bạn nhận','Đang làm','Chờ bạn duyệt','Cần bổ sung'][t.state]+'</small><h2>'+esc(t.title)+'</h2><p>'+due+' · Ưu tiên '+W.levels[t.priority].toLowerCase()+' · '+W.weights[t.importance]+'</p><div class="line">'+guideButton('open','Mở việc','primary')+(items.length>1?guideButton('next','Việc khác')+guideButton('queue',guideQueue?'Thu gọn danh sách':'Danh sách ưu tiên'):'')+hide+'</div>'+queue+'</section>')
  el._items=items
 }
 if(typeof module!=='undefined')module.exports=inShift
@@ -64,15 +68,17 @@ else{
  if(k==='settings')return guideSettings()
  if(k==='open'&&t)return run(async()=>{await workApi('read',{org:t.org});workReset();workPage=t.state===2?'Chờ tôi duyệt':'Việc của tôi';selectedWork=t.id;tab=7;guideManual=null;render()})
  if(k==='next'&&t)guideChoice=items[(i+1)%items.length].id
+ if(k==='queue')guideQueue=!guideQueue
+ if(k.startsWith('pick:')&&items[+k.slice(5)]){guideChoice=items[+k.slice(5)].id;guideQueue=false}
  if(k==='show')guideManual=true
- if(k==='hide'){guideManual=null;guideChoice='';localStorage.setItem(guidePrefs().key+'-hide',businessDay())}
+ if(k==='hide'){guideManual=null;guideChoice='';guideQueue=false;localStorage.setItem(guidePrefs().key+'-hide',businessDay())}
  refreshGuide()
  })
  function guideTick(){
- if(document.hidden){refreshGuide();return}
+ if(document.hidden){daySequence++;return}
  if(busy||dlg.open||tab!==0)return
  if(syncToday())return run(reload)
- refreshGuide()
+ refreshWorkday()
  }
  setInterval(guideTick,30000)
  document.addEventListener('visibilitychange',guideTick)

@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s),body=$('#body'),msg=$('#msg'),dlg=$('dialog'),form=$('#form'),esc=v=>String(v??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';'),days=['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy','Chủ nhật'],tabs=['Hôm nay','Lịch 7 ngày','Checklist','Nhiệm vụ','Môn học','Lưu trữ','Cộng đồng'],cats=['Ngủ','Sinh hoạt','Công việc','Học trên trường','Tự học','Thể thao','Nghỉ ngơi','Cá nhân','Bài tập'],colors=['#e0e4fa','#e8edf2','#dcebfa','#e9ddf8','#fff0c4','#ddf1d8','#d9f1eb','#f9e0ee','#fce3b9'],habits=['Ngủ đủ','Ăn uống','Vận động','Công việc','Học trường','Tự học / bài tập','Nghỉ ngơi','Chuẩn bị mai'],states=['','Hoàn thành','Chưa hoàn thành','Không áp dụng'],types=['Bài tập và lịch thi','Công việc và dự án','Kế hoạch tự học'],cfg='Cấu hình và hướng dẫn',check='Checklist hằng ngày',courses='Danh mục môn học',ex='Ngoại lệ lịch',fmt=n=>new Date((n-25569)*86400000).toISOString().slice(0,10),date=n=>fmt(n).split('-').reverse().join('/'),num=s=>Math.round(Date.parse(s)/86400000+25569);let today=Math.floor((Date.now()+7*3600000)/86400000)+25569,mon=n=>n-((n+5)%7),letter=i=>String.fromCharCode(65+i);
 let auth,file,tab=0,day=today,week=mon(day),busy=false,mode='',blocks=[],log=[],tasks=[],subjects=[],health=[],status='',metrics=[],view=0,rows=[],demo=LocalState.sample(localStorage.getItem("sample3"));
-const btn=(txt,a,cl='')=>'<button class="'+cl+'" data-a="'+a+'">'+esc(txt)+'</button>',options=(arr,val)=>arr.map(x=>'<option value="'+esc(x)+'" '+(x===val?'selected':'')+'>'+esc(x||'Chưa đánh giá')+'</option>').join(''),save=()=>localStorage.sample3=JSON.stringify(demo);
+const btn=(txt,a,cl='')=>'<button class="'+cl+'" data-a="'+a+'">'+esc(txt)+'</button>',options=(arr,val)=>arr.map(x=>'<option value="'+esc(x)+'" '+(x===val?'selected':'')+'>'+esc(x||'Chưa đánh giá')+'</option>').join(''),save=()=>{localStorage.setItem(sampleKey(),JSON.stringify(demo));queuePersonal()};
 function tell(s,err=false){msg.className=err?'bad':'';msg.textContent=s}
 async function run(fn){if(busy)return;busy=true;try{await fn()}catch(e){tell(e.message,true);if(dlg.open&&$('#error'))$('#error').textContent=e.message}finally{busy=false}}
 async function graph(path,values){
@@ -12,10 +12,10 @@ function range(sheet,address,values){if(file?.google)return googleRange(sheet,ad
 const read=async(s,a)=>(await range(s,a)).values;
 async function write(s,a,old,values){
  if(!file?.edit)throw Error('Chế độ chỉ đọc. Chọn Lưu trữ → Cho phép ghi vào tệp để chỉnh sửa.');
- const prev=await range(s,a);if(file.google)prev.formulas=(await googleRange(s,a,null,true)).values;
+ const source=file,owner=lifeUid(),prev=await range(s,a);if(file.google)prev.formulas=(await googleRange(s,a,null,true)).values;
  if(prev.formulas?.flat().some(v=>typeof v==='string'&&v.startsWith('='))||JSON.stringify(prev.values)!==JSON.stringify(old))throw Error('Ô đã thay đổi hoặc chứa công thức. Tải lại để kiểm tra.');
  if(values.flat().some(v=>typeof v==='string'&&/^\s*[=+@-]/.test(v)))throw Error('Vui lòng nhập văn bản thông thường.');
- await range(s,a,values);const after=await read(s,a);if(after.flat().some((x,i)=>String(x)!==String(values.flat()[i])&&!(typeof x==='number'&&Math.abs(x-values.flat()[i])<1e-8)))throw Error('Chưa xác minh được kết quả ghi. Mở Excel kiểm tra trước khi thử lại.')
+ if(source!==file||!file.edit||owner!==lifeUid())throw Error('Nguồn đã đổi.');await range(s,a,values);const after=await read(s,a);if(after.flat().some((x,i)=>String(x)!==String(values.flat()[i])&&!(typeof x==='number'&&Math.abs(x-values.flat()[i])<1e-8)))throw Error('Chưa xác minh được kết quả ghi. Mở Excel kiểm tra trước khi thử lại.')
 }
 const wd=[[5,5,'06:00 – 06:30',1,'Vệ sinh, ăn sáng'],[6,11,'06:30 – 18:30',2,'Di chuyển, làm việc 8 giờ, nghỉ trưa'],[12,12,'18:30 – 19:00',1,'Ăn tối, chuẩn bị học'],[13,13,'19:00 – 21:30',3,'Học trên trường'],[14,14,'21:30 – 22:00',6,'Thư giãn'],[15,15,'22:00 – 06:00',0,'Ngủ']],we=[[5,5,'07:00 – 08:00',1,'Ăn sáng, vệ sinh'],[6,6,'08:00 – 09:00',5,'Gym / võ thuật hoặc đi bộ'],[7,7,'09:00 – 09:30',1,'Vệ sinh, nghỉ'],[8,8,'09:30 – 11:30',4,'Học bổ sung / bài tập'],[9,9,'11:30 – 14:00',6,'Ăn trưa, nghỉ'],[10,10,'14:00 – 16:00',4,'Bài tập / ôn tập'],[11,11,'16:00 – 18:00',6,'Giải trí, sinh hoạt cá nhân'],[12,12,'18:00 – 19:00',1,'Ăn tối'],[13,14,'19:00 – 22:00',6,'Giải trí, chuẩn bị ngày mai'],[15,15,'22:00 – 07:00',0,'Ngủ']];
 function makeBlocks(data,groups){let offset=0;blocks=days.map((_,i)=>(i<5?wd:we).map(([r,end,time,c,title])=>{
@@ -26,8 +26,11 @@ function makeBlocks(data,groups){let offset=0;blocks=days.map((_,i)=>(i<5?wd:we)
  offset+=len;return {r,end,label,color}
 }))}
 async function reload(){
+ if([14,15,16,18].includes(tab))return render()
  if(tab===7)return openWork()
- if(tab===8)return render()
+ if(tab===8||tab===10||tab===13)return render()
+ if(tab===11||tab===12){await lifeNoticeLoad();return render()}
+ if(tab===9){body.innerHTML='<h1>Kế hoạch tập trung</h1><p>Đang đọc lịch và nhiệm vụ…</p>';try{await loadPlanner()}finally{render()}return}
  if(tab===6){try{await api('read');return showSocial()}catch(e){showSocial();throw e}}if(tab===5)return render();
  if(!file){week=mon(day);log=Array.from({length:8},(_,i)=>states.includes(demo.logs[day]?.[i])?demo.logs[day][i]:'');subjects=demo.subjects;tasks=demo.tasks;guideSlots=null;makeBlocks();return render()}
  tell('Đang đọc bảng tính…');
@@ -43,22 +46,28 @@ async function reload(){
 }
 const calendar=()=>'<input aria-label="Chọn ngày" id="day" type="date" value="'+fmt(day)+'" >';
 function render(){
- $('#connect').textContent=file?(file.google?'Google Sheets':'Excel Online'):'Lưu trữ';spaces();
- tell(file?'Đã đọc '+file.name+' · '+new Date().toLocaleTimeString('vi-VN')+' · '+(file.edit?'Cho phép ghi':'Chỉ đọc')+' · '+status:'Dùng thử · Chỉ lưu trên thiết bị này');
+ lifeNoticeHeader();$('#connect').textContent=file?(file.google?'Google Sheets':'Excel Online'):'Lưu trữ';spaces();
+ tell(file?'Đã đọc '+file.name+' · '+new Date().toLocaleTimeString('vi-VN')+' · '+(file.edit?'Cho phép ghi':'Chỉ đọc')+' · '+status:social.me?(lifeMeta().enabled?'Lịch cá nhân · Đã bật đồng bộ':'Lịch cá nhân · Lưu trên thiết bị'):'Lịch cá nhân · Chỉ lưu trên thiết bị này (chưa đăng nhập)');
  $('#notice').hidden=true;$('#clockChip').hidden=!timer||tab===0
+ if([14,15,16,18].includes(tab)){body.innerHTML=v8View();return}
  if(tab===7){tell(preview?'Bản mẫu · Chuyển vai trò để thử luồng giao việc. Dữ liệu chỉ tồn tại trong trang này.':social.me?'Không gian doanh nghiệp · '+(org?'Phiên bản '+org.version:'Chưa tham gia tổ chức'):'Đăng nhập để dùng dữ liệu thật hoặc thử với tổ chức mẫu.');body.innerHTML=workHome();return}
  if(tab===8){body.innerHTML=reportView('personal');return}
- if(tab===0){body.innerHTML=todayPanel();refreshGuide();tickClock();return}
- if(tab===6){body.innerHTML=community();return}let h='<div class="line"><h1>'+[days[day-mon(day)]+', '+date(day),'Lịch 7 ngày','Checklist hằng ngày','Nhiệm vụ','Danh mục môn học','Lưu trữ'][tab]+'</h1><div class="line">'+(tab<3?calendar():'')+(tab<5?btn('Tải lại','refresh'):'')+'</div></div>';
+ if(tab===9){body.innerHTML=planView();return}
+ if(tab===10){body.innerHTML=lifeGoalsView();return}
+ if(tab===11){body.innerHTML=lifeNoticeView();return}
+ if(tab===12){body.innerHTML=lifeAssistantView();return}
+ if(tab===13){body.innerHTML=lifeSyncView();return}
+ if(tab===0){body.innerHTML=todayPanel();v8Timeline([],!guideUser());refreshWorkday();tickClock();return}
+ if(tab===6){body.innerHTML=community();feedImages();return}let h='<div class="line"><h1>'+[days[day-mon(day)]+', '+date(day),'Lịch 7 ngày','Checklist hằng ngày','Nhiệm vụ','Danh mục môn học','Lưu trữ'][tab]+'</h1><div class="line">'+(tab<3?calendar():'')+(tab<5?btn('Tải lại','refresh'):'')+'</div></div>';
  let answered=log?.filter(x=>states.slice(1,3).includes(x)).length||0,done=log?.filter(x=>x===states[1]).length||0,pct=answered?Math.round(done/answered*100)+'%':'—';
  if(tab===0||tab===2){h+='<div class="card"><h2>Thói quen · '+pct+'</h2>'+(log?'<progress value="'+done+'" max="'+(answered||1)+'"></progress>'+habits.map((v,i)=>'<div class="row"><span>'+v+'</span><select aria-label="'+v+'" data-i="'+i+'">'+options(states,log[i])+'</select></div>').join('')+'<small>Tỷ lệ chỉ tính các mục đã đánh giá và có áp dụng.</small>':'Ngày này nằm ngoài checklist 2027–2028.')+'</div>'+(tab===0?'</div>':'')}
  if(tab===1){
- h+='<div class="line">'+btn('‹ Tuần trước','prev')+'<b>'+date(week)+' – '+date(week+6)+'</b>'+btn('Tuần sau ›','next')+'</div><div class="scroll"><table><tr><th>Buổi</th><th>Khung giờ tham chiếu</th>'+days.map((d,i)=>'<th style="background:'+['#426585','#43877F','#bc6f31','#9a7625','#b25057','#826a58','#6b7299'][i]+'">'+d+'</th>').join('')+'</tr>';
- ['06:00–08:00','08:00–09:00','09:00–09:30','09:30–11:30','11:30–14:00','14:00–16:00','16:00–18:00','18:00–19:00','19:00–21:30','21:30–22:00','22:00–sáng'].forEach((time,k)=>{let period={0:[4,'Sáng'],4:[1,'Trưa'],5:[2,'Chiều'],7:[3,'Tối'],10:[1,'Đêm']}[k];h+='<tr>'+(period?'<td rowspan="'+period[0]+'">'+period[1]+'</td>':'')+'<td>'+time+'</td>'+blocks.map(list=>{const b=list.find(b=>b.r===k+5);return b?'<td class="block" style="background:'+b.color+'" rowspan="'+(b.end-b.r+1)+'">'+esc(b.label)+'</td>':''}).join('')+'</tr>'});h+='</table></div><div class="line">'+btn('Đổi lịch','change')+(file?esc(mode)+' · '+esc(status)+btn('Xem đề xuất','propose')+btn('Xác nhận tuần','confirm','primary'):'')+'</div>'
+ h+='<div class="line">'+btn('‹ Tuần trước','prev')+'<b>'+date(week)+' – '+date(week+6)+'</b>'+btn('Tuần sau ›','next')+'</div><div class="scroll v8week"><table><tr><th>Buổi</th><th>Khung giờ tham chiếu</th>'+days.map((d,i)=>'<th style="background:'+['#426585','#43877F','#bc6f31','#9a7625','#b25057','#826a58','#6b7299'][i]+'">'+d+'</th>').join('')+'</tr>';
+ ['06:00–08:00','08:00–09:00','09:00–09:30','09:30–11:30','11:30–14:00','14:00–16:00','16:00–18:00','18:00–19:00','19:00–21:30','21:30–22:00','22:00–sáng'].forEach((time,k)=>{let period={0:[4,'Sáng'],4:[1,'Trưa'],5:[2,'Chiều'],7:[3,'Tối'],10:[1,'Đêm']}[k];h+='<tr>'+(period?'<td rowspan="'+period[0]+'">'+period[1]+'</td>':'')+'<td>'+time+'</td>'+blocks.map(list=>{const b=list.find(b=>b.r===k+5);return b?'<td class="block" style="background:'+b.color+'" rowspan="'+(b.end-b.r+1)+'">'+esc(b.label)+(!file?v8WeekChanges(week+blocks.indexOf(list),b):'')+(b.r===6&&blocks.indexOf(list)<5?'<div data-mixday="'+(week+blocks.indexOf(list))+'"></div>':'')+'</td>':''}).join('')+'</tr>'});h+='</table></div><div class="line">'+btn('Lịch tháng','t15')+btn('Điều chỉnh / thực tế',file?'change':'t18')+btn('Đổi lịch','change')+(file?esc(mode)+' · '+esc(status)+btn('Xem đề xuất','propose')+btn('Xác nhận tuần','confirm','primary'):'')+'</div>'
  }
  if(tab===3)h+='<div class="card"><div class="line"><input type="search" id="queryTask" aria-label="Tìm nhiệm vụ" placeholder="Tìm nhiệm vụ…" value="'+esc(filters)+'"><select aria-label="Nhóm nhiệm vụ" id="typeTask">'+options(['Tất cả',...types.filter((_,i)=>!school||i!==1)],taskView)+'</select>'+btn('＋ Thêm nhiệm vụ','add','primary')+'</div><div id="listTasks">'+taskPanel()+'</div></div>'
- if(tab===4)h+='<div class="card">'+btn('＋ Bài tập hoặc tự học','add','primary')+subjects.map((v,i)=>'<div class="row"><span>MH'+String(i+1).padStart(2,'0')+' &nbsp; '+esc(v||'Chưa đặt tên')+'</span>'+btn('Sửa','edit'+i)+'</div>').join('')+'</div>';
- if(tab===5)h+=storage();body.innerHTML=h
+ if(tab===4&&!file)h+=studyPanel();else if(tab===4)h+='<div class="card">'+btn('＋ Bài tập hoặc tự học','add','primary')+subjects.map((v,i)=>'<div class="row"><span>MH'+String(i+1).padStart(2,'0')+' &nbsp; '+esc(v||'Chưa đặt tên')+'</span>'+btn('Sửa','edit'+i)+'</div>').join('')+'</div>';
+ if(tab===5)h+='<section class="card"><div class="line"><div><h2>Đồng bộ Nhịp ngày</h2><small>Lịch cá nhân, mục tiêu và phiên tập trung trên nhiều thiết bị</small></div>'+btn('Quản lý đồng bộ','t13','primary')+'</div></section>'+(window.NH_NATIVE?'<section class="card"><h2>Đồng bộ bảng tính</h2><p>Chưa nghiệm thu OAuth Google/Microsoft trên native. Sử dụng web/PWA để kết nối; lịch riêng native vẫn lưu cục bộ.</p></section>':storage());body.innerHTML=h+(tab===1?'<div id="bridgePanel"></div>'+mixPanel():'');if(tab===1){mixRefresh();bridgeWeek()}
 }
 async function openFile(){
  file=null;const path=cloudPath().split('/').filter(Boolean).map(encodeURIComponent).join('/');
@@ -72,17 +81,17 @@ function input(name,label,type='text',value='',extra=''){return '<label>'+label+
 async function navigate(d){if(file&&tab!==2&&mon(d)!==week){if(!confirm('Thay đổi tuần đang xem trên mọi thiết bị?'))return render();await write(cfg,'C6',[[view]],[[d]])}day=d;await reload()}
 function syncToday(){const next=num(businessDay());if(next===today)return false;const follow=day===today;today=next;if(follow&&(!file||mon(next)===week)){day=next;return true}return false}
 async function act(a){
- if(/^t\d$/.test(a)||a==='now'||a==='prev'||a==='next'||a.startsWith('date'))syncToday()
+ if(/^t\d{1,2}$/.test(a)||a==='now'||a==='prev'||a==='next'||a.startsWith('date'))syncToday()
  if(a==='close')return dlg.close();
  if(a==='now')return navigate(today)
  if(a.startsWith('date'))return navigate(+a.slice(4))
- if(a.startsWith('tick')){let i=+a.slice(4);return setHabit(i,log[i]===states[1]?'':states[1])}
+ if(a.startsWith('tick')){let i=+a.slice(4);if(!log||!Number.isInteger(i)||i<0||i>=8)return;return setHabit(i,log[i]===states[1]?'':states[1])}
  if(a.startsWith('undo:')){let [,d,i,p,v]=a.split(':');if(log&&day===+d&&log[i]===states[v])return setHabit(+i,states[p],true);return}
  if(a.startsWith('focus')||a==='pause'||a==='stop')return clockAction(a)
- if(a.startsWith('task')&&!file){let t=tasks[+a.slice(4)];t[5]=!t[5];save();render();showToast(t[5]?'Đã hoàn thành nhiệm vụ':'Đã mở lại nhiệm vụ',a,'Hoàn tác',t[5]);return}
+ if(a.startsWith('task')&&!file){let t=tasks[+a.slice(4)];if(!t)return;t[5]=!t[5];save();render();showToast(t[5]?'Đã hoàn thành nhiệm vụ':'Đã mở lại nhiệm vụ',a,'Hoàn tác',t[5]);return}
  if(a==='prefs')return modal('Tùy chỉnh trải nghiệm','<label>Hiệu ứng hoàn thành<select name="effects">'+options(['Bật','Tắt'],localStorage.calm==='1'?'Tắt':'Bật')+'</select></label><p>Điểm cá nhân bằng số thói quen hoàn thành nhân 10. Bỏ qua mục không áp dụng để điều chỉnh mục tiêu ngày. Điểm này tách riêng với xếp hạng bạn bè.</p><small>Đồng hồ lưu trên thiết bị và thông báo trong ứng dụng khi bạn mở trang.</small>',v=>{localStorage.calm=v.effects==='Tắt'?'1':'0'})
  
- if(/^t\d$/.test(a)){school=a==='t4'||(a==='t3'&&school);if(a==='t3'){taskView='Tất cả';filters=''}tab=+a[1];return reload()}
+ if(/^t\d{1,2}$/.test(a)){school=a==='t4'||(a==='t3'&&school);if(a==='t3'){taskView='Tất cả';filters=''}tab=+a.slice(1);return reload()}
  if(a==='refresh')return reload();
  if(a==='prev'||a==='next')return navigate(day+(a==='prev'?-7:7));
  if(a==='allowEdit'&&file){if(!file.edit&&!confirm('Cho phép các thay đổi trong Nhịp ngày cập nhật trực tiếp vào '+file.name+' trong phiên này?'))return;file.edit=!file.edit;render();return}
@@ -100,7 +109,7 @@ async function act(a){
  if(file)await write(courses,'C'+(i+6),[[subjects[i]]],[[v.name]]);else{demo.subjects[i]=v.name;save()}})}
  if(a==='add'&&file&&tab!==3){tab=3;await reload()}
  if(a==='add')return modal('Thêm nhiệm vụ','<label>Nhóm<select name="type">'+options(types.filter((_,i)=>!school||i!==1),types[0])+'</select></label>'+input('name','Tên nhiệm vụ','text','','maxlength=100')+input('due','Hạn hoàn thành','date',fmt(day))+input('minutes','Thời lượng (phút)','number',60,'min=1 max=10000')+input('priority','Quan trọng (1–5)','number',3,'min=1 max=5')+input('goal','Mục tiêu (1–5)','number',3,'min=1 max=5'),async v=>{
- const k=types.indexOf(v.type);if(file){let data=rows[k],i=data.findIndex(r=>r.slice(1).every(x=>x===''));if(i<0)throw Error('Không còn dòng trống trong nhóm.');await write(v.type,'C'+(6+i)+':I'+(6+i),[data[i].slice(1)],[[v.name,'',num(v.due),+v.minutes,+v.priority,+v.goal,['Bài tập','Nhiệm vụ','Tự học'][k]]])}else{demo.tasks.push([v.name,num(v.due),+v.minutes,v.type]);save()}filters='';taskView='Tất cả';tab=3})
+ v.name=v.name.trim();if(!v.name||!Number.isInteger(num(v.due))||!Number.isInteger(+v.minutes)||+v.minutes<1||+v.minutes>10000)throw Error('Kiểm tra tên, hạn và thời lượng nhiệm vụ.');const k=types.indexOf(v.type);if(k<0)throw Error('Nhóm nhiệm vụ không hợp lệ.');if(file){let data=rows[k],i=data.findIndex(r=>r.slice(1).every(x=>x===''));if(i<0)throw Error('Không còn dòng trống trong nhóm.');await write(v.type,'C'+(6+i)+':I'+(6+i),[data[i].slice(1)],[[v.name,'',num(v.due),+v.minutes,+v.priority,+v.goal,['Bài tập','Nhiệm vụ','Tự học'][k]]])}else{demo.tasks.push([v.name,num(v.due),+v.minutes,v.type,'',false,+v.priority,+v.goal]);save()}filters='';taskView='Tất cả';tab=3})
  if(a==='change')return modal('Điều chỉnh lịch',input('date','Ngày','date',fmt(day))+(file?input('start','Bắt đầu','time','19:00','step=1800')+input('end','Kết thúc','time','21:30','step=1800')+'<label>Thay bằng<select name="code">'+options(['FREE','NN','TH','TT','CV','CN','BT',...Array.from({length:15},(_,i)=>'MH'+String(i+1).padStart(2,'0'))],'FREE')+'</select></label><small>FREE giải phóng giờ, NN nghỉ, TH tự học, TT thể thao, CV công việc, CN cá nhân, BT bài tập, MH mã môn.</small>'+input('reason','Lý do','text','Nghỉ học'):'<p>Bản thử chuyển giữa nghỉ học và đi học tối ngày thường.</p>'),async v=>{
  const d=num(v.date);if(!file){if(d-mon(d)>4)throw Error('Chọn ngày từ thứ Hai đến thứ Sáu.');demo.off[d]=!demo.off[d];save();day=d;return}
  const time=t=>{let [h,m]=t.split(':').map(Number);return (h*60+m)/1440},start=time(v.start),end=time(v.end);if(end<=start)throw Error('Giờ kết thúc phải sau giờ bắt đầu.');
@@ -118,6 +127,6 @@ document.addEventListener('click',e=>{let a=e.target.closest('[data-a]')?.datase
 $('#connect').onclick=()=>run(()=>act('t5'));
 body.onchange=e=>{const el=e.target;if(el.id!=='day'&&el.dataset.i==null)return;if(busy){el.value=el.id==='day'?fmt(day):log?.[+el.dataset.i]||'';return}run(async()=>{if(el.id==='day'&&el.value)return navigate(num(el.value));if(el.dataset.i!=null){let i=+el.dataset.i;
  try{await setHabit(i,el.value)}catch(err){el.value=log[i];throw err}}})};
-if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
-run(async()=>{await reload();try{await api('read')}catch{}refreshGuide();await startMicrosoft()});
+if(!window.NH_NATIVE&&'serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+run(async()=>{await reload();try{await api('read');if(social.me){await reload();if(lifeMeta().enabled)await lifeSync()}}catch{}refreshWorkday();if(!window.NH_NATIVE)await startMicrosoft();if(location.hash==='#identity-error'){tab=6;render();tell('Chưa đăng nhập được. Hãy kiểm tra cấu hình, quyền đồng ý và thử lại.',true)}});
 setInterval(()=>{if(file&&!document.hidden&&!dlg.open&&!busy&&tab<5&&document.activeElement===document.body)run(reload)},90000);

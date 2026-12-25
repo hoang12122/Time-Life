@@ -6,13 +6,13 @@ function todayPanel(){
  const selected=day===today
  const weekbar=days.map((name,i)=>{let d=week+i;return '<button class="'+(day===d?'picked':'')+(d===today?' real':'')+'" data-a="date'+d+'" aria-label="'+name+' '+date(d)+'" aria-pressed="'+(d===day)+'"><small>'+['T2','T3','T4','T5','T6','T7','CN'][i]+'</small><b>'+Number(fmt(d).slice(-2))+'</b></button>'}).join('')
  const agenda=(blocks[day-week]||[]).map(b=>{const [time,...rest]=String(b.label).split('\n'),[start,end]=time.split(/\s*[–-]\s*/),now=timeNow(),live=selected&&end&&(end<start?now>=start||now<end:now>=start&&now<end)
- return '<div class="slot '+(live?'live':'')+'" style="--tint:'+b.color+'"><time>'+esc(start)+'<small>'+esc(end)+'</small></time><div class="track"></div><div class="what">'+(live?'<small>ĐANG DIỄN RA</small>':'')+esc(rest.join('\n')||time)+'</div></div>'}).join('')
+ return '<div class="slot '+(live?'live':'')+'" style="--tint:'+b.color+'"><time>'+esc(start)+'<small>'+esc(end)+'</small></time><div class="track"></div><div class="what">'+(live?'<small>ĐANG DIỄN RA</small>':'')+esc(rest.join('\n')||time)+(b.r===6&&day-week<5?'<div data-mixday="'+day+'"></div>':'')+'</div></div>'}).join('')
  const checks=log?log.map((x,i)=>'<div class="habit '+(x===states[1]?'checked':'')+'"><button data-a="tick'+i+'" aria-pressed="'+(x===states[1])+'"><span>'+(x===states[1]?'✓':x===states[3]?'–':'')+'</span>'+labels[i]+'</button><label class="more">'+esc(x===states[3]?'Bỏ qua':x===states[2]?'Chưa xong':'•••')+'<select aria-label="Trạng thái '+labels[i]+'" data-i="'+i+'">'+options(states,x)+'</select></label></div>').join(''):'<p>Checklist áp dụng cho năm 2027–2028.</p>'
  const heading=(!goal?'Ngày nghỉ':count===goal?'Trọn vẹn một ngày!':count===0?'Bắt đầu từ một việc nhỏ':rate>=75?'Sắp đến đích rồi!':rate>=50?'Đã qua nửa chặng đường':'Bạn đang tiến bộ')
  return '<div class="line daytop"><h1>'+(selected?'Hôm nay':days[day-week])+'<small>'+ (selected?days[day-week]+', ':'')+date(day)+'</small></h1><div class="line">'+(selected?'':btn('Về hôm nay','now'))+calendar()+btn('＋ Thêm việc','add','primary')+'</div></div>'+
- '<div id="guide"></div><section class="hero"><div class="land" aria-hidden="true"><div class="sun"></div><div class="hill"></div><div class="ridge"></div><div class="forest"></div></div><div class="ring" style="--p:'+rate+'%"><div><strong>'+count+'<em> / '+goal+'</em></strong><span>thói quen</span></div></div><div class="phrase"><h2>'+heading+'</h2><div>'+(goal?rate+'% mục tiêu ngày':'Không có mục cần thực hiện')+' &nbsp; · &nbsp; '+count*10+' điểm</div></div></section>'+
- '<div class="weekbar">'+btn('‹','prev')+weekbar+btn('›','next')+'</div>'+
- '<div class="todaygrid"><section class="card agenda"><div class="line"><h2>Lịch trong ngày</h2>'+btn('Đổi lịch','change')+'</div>'+agenda+(file&&metrics[5]?btn('Xem '+metrics[5]+' cảnh báo lịch','t1'):'')+'</section><section class="card habits"><div class="line"><h2>Thói quen</h2>'+btn('Chi tiết','t2')+'</div>'+checks+'</section><section class="card focus"><div class="line"><h2>Tập trung</h2>'+btn('Cài đặt','prefs')+'</div><div id="timer"></div></section></div>'
+ '<div class="weekbar">'+btn('‹','prev')+weekbar+btn('›','next')+'</div><div id="v8Timeline"></div><div id="workdayPanel"></div><details class="card"><summary>Chi tiết chuyển tiếp và kết thúc ca</summary><div id="bridgePanel"></div></details><div id="otPrompt"></div><div id="guide"></div><section class="hero"><div class="land" aria-hidden="true"><div class="sun"></div><div class="hill"></div><div class="ridge"></div><div class="forest"></div></div><div class="ring" style="--p:'+rate+'%"><div><strong>'+count+'<em> / '+goal+'</em></strong><span>thói quen</span></div></div><div class="phrase"><h2>'+heading+'</h2><div>'+(goal?rate+'% mục tiêu ngày':'Không có mục cần thực hiện')+' &nbsp; · &nbsp; '+count*10+' điểm</div></div></section>'+
+ planToday()+
+ '<div class="todaygrid v8todaygrid"><section class="card habits"><div class="line"><h2>Thói quen</h2>'+btn('Chi tiết','t2')+'</div>'+checks+'</section><section class="card focus"><div class="line"><h2>Tập trung</h2>'+btn('Cài đặt','prefs')+'</div><div id="timer"></div></section></div>'
 }
 function showToast(message,action='',label='Hoàn tác',reward=false){
  const box=$('#notice');clearTimeout(toastTimeout);box.hidden=false;box.innerHTML=esc(message)+(action?btn(label,action):'')
@@ -22,8 +22,8 @@ function showToast(message,action='',label='Hoàn tác',reward=false){
  toastTimeout=setTimeout(()=>box.hidden=true,5000)
 }
 async function setHabit(index,value,undo=false){
- const prior=log[index],d=day
- if(prior===value)return
+ const prior=log?.[index],d=day
+ if(!log||!Number.isInteger(index)||index<0||index>=8||!states.includes(value)||prior===value)return
  if(file)await write(check,letter(index+3)+(day-46388+6),[[prior]],[[value]])
  log[index]=value
  if(!file){demo.logs[day]=log;save()}
@@ -45,7 +45,7 @@ function tickClock(){
 function clockAction(a){
  if(a==='pause'){if(!timer)return;timer=timer.until?{left:secs()}:{until:Date.now()+timer.left*1000}}
  else if(a==='stop'){timer=null}else timer={until:Date.now()+Number(a.slice(5))*60000}
- localStorage.focusClock=JSON.stringify(timer);if($('#timer'))$('#timer').innerHTML='';tickClock()
+ localStorage.focusClock=JSON.stringify(timer);if(window.NH_NATIVE_NOTIFY)window.NH_NATIVE_NOTIFY(timer?.until||null);if($('#timer'))$('#timer').innerHTML='';tickClock()
 }
 setInterval(tickClock,1000)
 function taskPanel(){

@@ -27,3 +27,23 @@
  #printedReport tr{break-inside:avoid}
  #printedReport h2{break-after:avoid}
 }
+
+.guideQueue{margin-top:14px;display:grid;gap:7px}.guideQueue button{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:12px;background:white;font-weight:400}.guideQueue button span{min-width:0;overflow-wrap:anywhere}.guideQueue button b,.guideQueue button span small{display:block}.guideQueue button>small{white-space:nowrap}
+
+.projectGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin:12px 0}
+.projectCard{border:1px solid #d7e3e0;border-radius:14px;padding:14px;min-width:0;background:#fff;color:#203e3b;overflow-wrap:anywhere}
+.projectCard h3{margin:8px 0}.projectCard progress,.kanbanTask progress{width:100%;height:8px;accent-color:#147c70}
+.kanbanBoard{display:grid;grid-template-columns:repeat(6,minmax(235px,1fr));overflow-x:auto;gap:12px;padding:4px 0 14px;overscroll-behavior-x:contain}
+.kanbanCol{background:#edf3f1;border:1px solid #dce6e3;border-radius:12px;padding:10px;min-height:180px;color:#203e3b}
+.kanbanCol h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+.kanbanTask{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;gap:6px;border:1px solid #d2e0dc;border-radius:10px;background:#fff;color:#203e3b;margin:0 0 9px;padding:12px;white-space:normal;overflow-wrap:anywhere}
+.kanbanTask:hover,.kanbanTask:focus-visible{outline:2px solid #147c70;outline-offset:-2px}.kanbanTask small{font-size:12px}
+.projectCard .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.smTrack{position:relative;height:12px;margin:6px 0 16px;border-radius:5px;background:repeating-linear-gradient(90deg,#edf2f3 0 calc(10% - 1px),#c8d6da calc(10% - 1px) 10%);overflow:hidden}
+.smTrack i{position:absolute;height:100%;min-width:4px;border-radius:4px}
+.smNote{padding:12px;border-left:4px solid #348579;margin:12px 0;background:#ecf5f3;color:#183d36;overflow-wrap:anywhere}
+#mixBody .row{flex-wrap:wrap;overflow-wrap:anywhere}#mixBody .row span{min-width:0;flex:1 1 230px}
+.feedPic{width:100%;max-height:550px;object-fit:contain;border-radius:12px;background:#edf3f2;margin:12px 0}.social details{margin:12px 0}.social summary{cursor:pointer;font-weight:600;padding:8px 0}.social blockquote{margin:8px 0;padding:14px;border-left:3px solid #318578;background:#eff6f4;color:#17413f;overflow-wrap:anywhere}.mixInline{display:block;padding:5px 8px;margin-top:5px;background:#f1faf7;color:#114e47;border-left:3px solid #218977;border-radius:4px;white-space:normal;overflow-wrap:anywhere}
+.dayBox{border-top:4px solid #24796e;overflow-wrap:anywhere}.dayBox h2{margin:6px 0}.dayNumbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.dayNumbers>div{background:#eef5f4;color:#315953;padding:12px;border-radius:12px;font-size:13px}.dayNumbers b{display:block;font-size:clamp(16px,2.5vw,22px);margin-top:6px}.dayNumbers .late{background:#fff1e6;color:#923c21}
+.dayHero{border-radius:16px;padding:18px;background:#e4f2ed;color:#174b42;margin:14px 0}.dayHero progress{width:100%;accent-color:#197464;height:9px}.dayBox .line{flex-wrap:wrap;gap:8px;margin:10px 0}.dayBox details{margin:14px 0}.dayBox summary{cursor:pointer;font-weight:650;padding:9px 0}.dayJob{padding:10px 0;border-top:1px solid #dce8e3}.dayJob small{display:block;margin:5px 0}#dayLoad{background:#fff4db;color:#664712;padding:12px;border-radius:10px}

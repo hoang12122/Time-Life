@@ -1,0 +1,50 @@
+const assert=require('node:assert/strict'),Life=require('./public/life-core'),Planner=require('./public/planner-core'),W=require('./public/workflow'),OKR=require('./public/okr-core')
+const week=46391,goal={id:'g',title:'Ôn tập',category:'Học tập',unit:'giờ',due:'2027-01-05',target:10,current:2,archived:false}
+const sample={logs:{[week]:['Hoàn thành','','','','','','Hoàn thành','']},subjects:['Tiếng Anh'],tasks:[['A',week,60,'Bài tập và lịch thi','',false,5,3]],off:{}}
+const plan={day:week,start:600,key:'t',title:'A',effort:30,state:'done',due:week,id:'p'}
+const initial=Life.snapshot({sample,plans:[plan],goals:[goal],prefs:{quiet:false,rest:{},rank:'balanced'}})
+assert.deepEqual(Life.snapshot(initial),initial)
+assert.throws(()=>Life.snapshot({...initial,goals:[{...goal,target:0}]}))
+assert.throws(()=>Life.snapshot({...initial,plans:[{...plan,start:1320}]}))
+assert.throws(()=>Life.snapshot({...initial,plans:[plan,plan]}))
+assert.throws(()=>Life.snapshot({...initial,sample:{...sample,tasks:[['X',week,-1,'Bài tập và lịch thi']]}}))
+assert.equal(Life.syncDecision(null,'a',null),'upload')
+assert.equal(Life.syncDecision(null,'a','b'),'conflict')
+assert.equal(Life.syncDecision('a','a','b'),'download')
+assert.equal(Life.syncDecision('a','b','a'),'upload')
+assert.equal(Life.syncDecision('a','b','c'),'conflict')
+assert.equal(Life.syncDecision('a','b','b'),'same')
+assert.equal(Life.ratio(goal),20);assert.equal(Life.ratio({...goal,current:9.99}),99)
+assert.deepEqual(Life.badges(initial,week).map(b=>b.count),[1,1,0,0,0])
+const notices=Life.reminders({...initial,now:'2027-01-06',today:week,minute:570,work:[{org:'o',id:'w',state:2,title:'Duyệt kết quả',name:'Đội',due:'2027-01-07'}]})
+assert.deepEqual(notices.map(n=>n.kind).sort(),['goal','task','work'])
+assert.equal(Life.reminders({...initial,plans:[{...plan,state:'planned'}],now:'2027-01-04',today:week,minute:570,local:false}).filter(x=>x.kind==='plan').length,1)
+const tasks=[{key:'a',title:'A',minutes:30,due:week+1,priority:1,goal:1},{key:'b',title:'B',minutes:30,due:week+2,priority:5,goal:5}],slots=[...Planner.sampleSlots(week,{},false),...Planner.sampleSlots(week+7,{},false)]
+assert.equal(Planner.generate({tasks,slots,entries:[],cap:60,nowDay:week,nowMinute:0,rankMode:'balanced'}).proposed[0].key,'b')
+assert.equal(Planner.generate({tasks,slots,entries:[],cap:60,nowDay:week,nowMinute:0}).proposed[0].key,'a')
+const user=id=>({id,name:id,handle:id})
+let o=W.apply(null,user('admin'),{action:'create',name:'Team'})
+const exec=(who,action,b={})=>{o=W.apply(structuredClone(o),user(who),{action,version:o.version,...b})}
+for(const [id,boss,role] of [['lead','admin',2],['staff','lead',4],['other','admin',3]]){
+ exec('admin','invite',{handle:id,boss,role,unit:'Unit',digest:id});exec(id,'join',{digest:id})
+}
+const fields={title:'Improve',to:'staff',due:'2027-01-10',results:[{title:'A',unit:'files',target:10},{title:'B',unit:'items',target:20}]}
+assert.throws(()=>exec('other','okrCreate',fields))
+assert.throws(()=>exec('staff','okrCreate',{...fields,to:'lead'}))
+assert.throws(()=>exec('lead','okrCreate',{...fields,results:[{title:'A',unit:'files',target:'10'}]}))
+exec('lead','okrCreate',fields)
+const k=o.okrs[0],update={target:k.id,result:k.results[0].id,current:8,note:'Evidence'}
+assert.equal(W.scope(o,'other').okrs.length,0)
+assert.equal(W.scope(o,'admin').okrs.length,1)
+assert.equal(W.scope(o,'staff').okrs.length,1)
+assert.throws(()=>exec('lead','okrUpdate',update))
+assert.throws(()=>exec('staff','okrUpdate',{...update,version:0}))
+assert.throws(()=>exec('admin','suspend',{target:'staff'}))
+exec('staff','okrUpdate',update)
+assert.equal(OKR.progress(o.okrs[0]),40)
+assert.throws(()=>exec('staff','okrClose',{target:k.id,note:'done'}))
+exec('lead','okrClose',{target:k.id,note:'reviewed'})
+assert.throws(()=>exec('staff','okrUpdate',update))
+exec('admin','suspend',{target:'staff'})
+assert.equal(W.scope(o,'lead').okrs.length,1)
+console.log('PASS V7 life: validated snapshots, conflicts, reminders, achievements, balanced ranking, OKR hierarchy, revisions and close')

@@ -1,4 +1,5 @@
-const flow=require('../public/workflow.js'),{createHash,randomBytes}=require('node:crypto')
+const Life=require('../public/life-core.js'),flow=require('../public/workflow.js'),{createHash,randomBytes}=require('node:crypto')
+const prefix=process.env.VERCEL_ENV==='preview'?'preview-v8/':''
 const hash=x=>createHash('sha256').update(x).digest('hex')
 let pool
 async function documents(blob,key){
@@ -29,14 +30,34 @@ module.exports=async(req,res)=>{
  if(!req.cookies?.nh)return denied()
  try{
  const blob=await import('@vercel/blob')
- const account=await blob.get('community/v1.json',{access:'private',useCache:false})
+ const account=await blob.get(prefix+'community/v1.json',{access:'private',useCache:false})
  if(!account)return denied()
  const {sessions,users}=await new Response(account.stream).json()
  const user=users.find(u=>u.id===sessions.find(x=>x.h===hash(req.cookies.nh)&&x.until>Date.now())?.uid)
  if(!user)return denied()
  const {id,name,handle}=user, u={id,name,handle},b=req.body
- const {orgs,save}=await documents(blob,'business/workspaces-v5.json')
+ if(['personalRead','personalSave'].includes(b.action)){
+  if(b.expectedUid!==undefined&&b.expectedUid!==id)return denied()
+  const {orgs:personal,save}=await documents(blob,prefix+'personal/v7/'+hash(id)+'.json')
+  const current=personal[0]||{revision:0,data:null,updated:null}
+  if(b.action==='personalRead')return res.json({uid:id,...current})
+  if(!Number.isSafeInteger(b.revision)||b.revision!==current.revision)return res.status(409).json({error:'Có bản dữ liệu mới trên thiết bị khác. Hãy đồng bộ lại.'})
+  let data
+  try{data=Life.snapshot(b.data);if(Buffer.byteLength(JSON.stringify(data))>450000)throw Error('Dữ liệu vượt giới hạn đồng bộ.')}catch(e){return res.status(400).json({error:e.message})}
+  const record={revision:current.revision+1,data,updated:Date.now()}
+  personal[0]=record;await save();return res.json({uid:id,...record})
+ }
+ const {orgs,save}=await documents(blob,prefix+'business/workspaces-v5.json')
  const list=()=>orgs.filter(o=>o.members.some(m=>m.id===id&&m.active))
+ if(b.action==='workdayRead'){
+ const now=Date.now()
+ const views=list().filter(x=>x.members.some(m=>m.id===id&&m.role<5)).map(x=>{
+ const v=flow.scope(x,id)
+ return {id:x.id,name:x.name,version:x.version,members:v.members.map(({id,name,role,shift,boss})=>({id,name,role,shift,boss})),days:v.days.filter(r=>r.by===id),overtime:v.overtime.filter(r=>r.by===id).map(({by,day,state,start,minutes,actual})=>({by,day,state,start,minutes,actual})),projects:v.projects.map(({id,title})=>({id,title})),tasks:v.tasks.filter(t=>t.to===id||t.from===id).map(({history,detail,...t})=>({...t,blocked:t.blocked||x.tasks.some(y=>y.parent===t.id&&y.state<4),blocker:x.tasks.some(y=>y.after===t.id&&y.state<4)}))}
+ })
+ return res.json({uid:id,views})
+ }
+ if(b.action==='dayStart'&&list().some(x=>x.id!==b.org&&x.days?.some(r=>r.by===id&&r.sessions.some(s=>!s.stop&&s.limit>Date.now()))))return res.status(400).json({error:'Hãy tạm dừng phiên tại tổ chức khác trước.'})
  if(b.action==='agenda')return res.json({uid:id,items:list().flatMap(x=>flow.agenda(x,id)).sort(flow.rank(new Date(Date.now()+25200000).toISOString().slice(0,10)))})
  let o=list().find(o=>o.id===b.org),ticket
  if(b.action==='read'){if(!b.org)o=list()[0];else if(!o)return res.status(403).json({error:'Không có quyền xem tổ chức.'})}
@@ -47,6 +68,7 @@ module.exports=async(req,res)=>{
  }
  if(b.action==='invite'&&o){ticket=o.id+'.'+randomBytes(16).toString('hex');b.digest=hash(ticket)}
  if(b.action==='create'&&list().filter(z=>z.members[0].id===id).length>=8)return res.status(400).json({error:'Mỗi tài khoản tạo tối đa 8 tổ chức.'})
+ if(['offerOT','rebalanceOT'].includes(b.action)&&list().some(other=>other.id!==o?.id&&other.overtime?.some(r=>r.by===id&&r.day===new Date(Date.now()+25200000).toISOString().slice(0,10)&&!['withdrawn','rejected'].includes(r.state))))return res.status(400).json({error:'Bạn đã có phiên OT ở tổ chức khác hôm nay.'})
  try{o=flow.apply(o,u,b)}catch(e){return res.status(400).json({error:e.message})}
  if(b.action==='create')orgs.push(o)
  if(Buffer.byteLength(JSON.stringify(o))>2800000)return res.status(400).json({error:'Tổ chức đã đạt hạn mức dữ liệu. Hãy liên hệ quản trị viên.'})
@@ -57,3 +79,5 @@ module.exports=async(req,res)=>{
  return res.json({current,uid:id,ticket,orgs:list().map(x=>({id:x.id,name:x.name}))})
  }catch(e){console.error(e.name);return res.status(409).json({error:'Không lưu được hoặc có người vừa cập nhật. Hãy làm mới và kiểm tra trước khi thử lại.'})}
 }
+
+module.exports.documents=documents

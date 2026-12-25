@@ -12,19 +12,16 @@ async function api(action,data={}){
  const result=await r.json().catch(()=>({error:'Máy chủ chưa phản hồi.'}))
  if(result.error)throw Error(result.error);if(result.needCode){askCode();return 'needCode'}
  const prev=social.me?.id;social=result
- if(prev!==social.me?.id){storageMode=social.me?.provider||'Microsoft';room='';query='';page='Bảng tin';if(prev){file=null;gt='';auth=null;sessionStorage.clear();location.replace('/')}}
+ if(prev!==social.me?.id){feedSpace='';lifeAccount();storageMode=social.me?.provider||'Microsoft';room='';query='';page='Bảng tin';if(prev){file=null;gt='';auth=null;sessionStorage.clear();location.replace('/')}}
  $('#account').textContent=social.me?'@'+who().handle:'Đăng nhập'
 }
 function community(){
- if(!social.me)return '<div class="grid"><div class="card"><h2>Đăng nhập Nhịp ngày</h2><p>Đăng nhập để kết bạn, ghép cặp và chọn nơi lưu lịch.</p><form data-social="login">'+input('handle','Tên đăng nhập','text','','autocomplete="username" pattern="[a-zA-Z0-9_]{3,24}"')+input('pass','Mật khẩu từ 10 ký tự','password','','minlength=10 maxlength=150 autocomplete="current-password"')+'<div class="line"><button class="primary" value="login">Đăng nhập</button><button value="signup">Tạo tài khoản</button></div></form></div><div class="card intro"><h2>Mỗi ngày một chút</h2><p>Hẹn bạn học, cùng hoàn thành công việc và theo dõi tiến độ tuần.</p><p>Tạo tài khoản với tên không dấu, số hoặc dấu gạch dưới. Sau khi đăng nhập, vào Hồ sơ → Thiết lập bằng QR để bật Authenticator. Mã dự phòng không thay thế mật khẩu.</p><small>Tài khoản Nhịp ngày tách biệt với tài khoản Google và Microsoft. Hãy dùng mật khẩu riêng.</small></div></div>'
+ if(!social.me)return '<div class="grid"><div class="card"><h2>Đăng nhập Nhịp ngày</h2><p>Đăng nhập để kết bạn, ghép cặp và chọn nơi lưu lịch.</p>'+identityPanel()+'<form data-social="login">'+input('handle','Tên đăng nhập','text','','autocomplete="username" pattern="[a-zA-Z0-9_]{3,24}"')+input('pass','Mật khẩu từ 10 ký tự','password','','minlength=10 maxlength=150 autocomplete="current-password"')+'<div class="line"><button class="primary" value="login">Đăng nhập</button><button value="signup">Tạo tài khoản</button></div></form></div><div class="card intro"><h2>Mỗi ngày một chút</h2><p>Hẹn bạn học, cùng hoàn thành công việc và theo dõi tiến độ tuần.</p><p>Tạo tài khoản với tên không dấu, số hoặc dấu gạch dưới. Sau khi đăng nhập, vào Hồ sơ → Thiết lập bằng QR để bật Authenticator. Mã dự phòng không thay thế mật khẩu.</p><small>Tài khoản Nhịp ngày tách biệt với tài khoản Google và Microsoft. Hãy dùng mật khẩu riêng.</small></div></div>'
  const m=social.me,u=who(),fs=friends()
  let bar='<div class="line">'+face(u)+'<div>'+sb('Làm mới','read')+' '+sb('Đăng xuất','logout')+'</div></div><nav class="sub">'+panes.map(n=>sb(n+(n==='Bạn bè'&&m.requests.length?' ('+m.requests.length+')':''),'pane',n,n===page?'active':'')).join('')+'</nav>'
  let h=''
  if(page==='Hồ sơ')h=securityCard()+'<div class="card">'+sendForm('profile','<div id="preview">'+photo(u)+'</div><label>Ảnh đại diện<input type="file" accept="image/*" id="avatar"></label>'+sb('Bỏ ảnh','clearPic')+input('name','Tên hiển thị','text',u.name,'maxlength=40')+'<label>Giới thiệu<textarea name="bio" maxlength="160">'+esc(u.bio)+'</textarea></label><label>Muốn ghép cặp<select name="goal">'+options(['Học cùng','Làm cùng'],u.goal)+'</select></label><label>Nơi lưu lịch ưu tiên<select name="provider">'+options(['Google','Microsoft'],m.provider)+'</select></label><p><small>Hồ sơ hiển thị khi tìm đúng tên đăng nhập. Đổi nơi lưu không di chuyển tệp. Kết nối riêng tại mục Lưu trữ.</small></p>','Lưu hồ sơ')+'</div>'
- if(page==='Bảng tin'){
- h='<div class="card">'+sendForm('post',words('Chia sẻ với bạn bè…'),'Đăng trạng thái')+'</div>'
- h+=social.posts.map(p=>'<article class="card"><div class="line">'+face(person(p.by),stamp(p.at)+' · Bạn bè')+(p.by===m.id?sb('Xóa','remove',p.id):'')+'</div><p class="copy">'+esc(p.text)+'</p><div class="reactions">'+icons.map((icon,i)=>sb(icon+' '+(p.emoji.filter(e=>e===icon).length||''),'react'+i,p.id,p.mine===icon?'active':'')).join('')+'</div></article>').join('')||'<p>Chưa có bài đăng. Hãy tìm bạn bằng tên đăng nhập.</p>'
- }
+ if(page==='Bảng tin')h=feedView()
  if(page==='Bạn bè'){
  h='<div class="card">'+sendForm('search',input('search','Tìm đúng tên đăng nhập','text',query,'maxlength=24'),'Tìm bạn')+'</div>'
  const found=social.people.filter(p=>p.id!==m.id&&(p.handle===query||p.pending||m.requests.includes(p.id)||m.friends.includes(p.id)))
@@ -36,7 +33,7 @@ function community(){
  for(const p of social.pairs.slice().reverse())h+='<div class="card">'+face(person(p.ids.find(x=>x!==m.id)),p.kind+' · '+p.state)+'<p class="copy">'+esc(p.topic)+'</p>'+(p.state==='Chờ nhận'&&p.ids[1]===m.id?sb('Đồng ý','yes',p.id)+sb('Từ chối','no',p.id):p.state==='Đang thực hiện'?p.done.includes(m.id)?'Đang chờ bạn xác nhận':sb('Tôi đã hoàn thành','finish',p.id):'')+'</div>'
  }
  if(page==='Xếp hạng')h='<div class="card"><h2>Bảng xếp hạng tuần</h2><p>Mỗi ngày có phiên được cả hai xác nhận hoàn thành được 10 điểm, tối đa 70 điểm mỗi tuần. Tuần bắt đầu từ thứ Hai, giờ Việt Nam.</p>'+[u,...fs].sort((a,b)=>b.score-a.score).map((p,i)=>'<div class="row">'+face(p,'Hạng '+(i+1))+'<b>'+p.score+' điểm</b></div>').join('')+'</div>'
- if(page==='Nhóm')h='<div class="card">'+(fs.length?sendForm('group',input('text','Tên nhóm','text','','maxlength=50')+fs.map(p=>'<label class="member"><input type="checkbox" name="members" value="'+p.id+'">'+esc(p.name)+'</label>').join(''),'Tạo nhóm'):sb('Kết bạn trước khi lập nhóm','pane','Bạn bè'))+'</div>'+social.groups.map(g=>'<div class="card line"><b>'+esc(g.name)+' · '+g.members.length+' thành viên</b>'+sb('Trò chuyện','chat',g.id)+'</div>').join('')
+ if(page==='Nhóm')h='<div class="card">'+(fs.length?sendForm('group',input('text','Tên nhóm','text','','maxlength=50')+fs.map(p=>'<label class="member"><input type="checkbox" name="members" value="'+p.id+'">'+esc(p.name)+'</label>').join(''),'Tạo nhóm'):sb('Kết bạn trước khi lập nhóm','pane','Bạn bè'))+'</div>'+social.groups.map(g=>'<div class="card line"><b>'+esc(g.name)+' · '+g.members.length+' thành viên</b>'+sb('Bảng tin','feed','group:'+g.id)+sb('Trò chuyện','chat',g.id)+'</div>').join('')
  if(page==='Tin nhắn'){
  const rooms=[...fs,...social.groups],r=rooms.find(p=>p.id===room)||rooms[0];room=r?.id||''
  h='<nav class="sub">'+rooms.map(p=>sb((p.members?'Nhóm · ':'')+p.name,'chat',p.id,room===p.id?'active':'')).join('')+'</nav>'
@@ -53,7 +50,8 @@ async function changeSocial(op,d={}){
  if(op==='copyUri'){await navigator.clipboard.writeText(setupAddress(storageMode==='Google'));tell('Đã sao chép địa chỉ đăng ký.');return}
  if(op==='glink')return googleLogin()
  if(op==='disconnect'){file=null;gt='';sessionStorage.clear();location.replace('/');return}
- if(op==='pane'){page=d.target;avatarDraft=undefined}
+ if(op==='feed'){feedSpace=d.target;page='Bảng tin';await api('read')}
+ else if(op==='pane'){if(d.target==='Bảng tin')await api('read');page=d.target;avatarDraft=undefined}
  else if(op==='chat'){room=d.target;page='Tin nhắn'}
  else if(op==='clearPic'){avatarDraft='';$('#preview').innerHTML='Đã chọn bỏ ảnh';return}
  else{
@@ -61,6 +59,7 @@ async function changeSocial(op,d={}){
  if(op.startsWith('react')){d.icon=icons[+op.slice(-1)];op='react'}
  if(op==='search'){query=d.search.trim().toLowerCase();op='read'}
  if(op==='message')d.target=room
+ if(op==='post'&&d.image?.size)d.image=await feedPhoto(d.image);else delete d.image
  if(op==='profile')d.avatar=avatarDraft
  if(await api(op,d)==='needCode')return
  if(op==='profile'){storageMode=social.me.provider;avatarDraft=undefined}
@@ -90,7 +89,7 @@ function googleLogin(){
  gt=r.access_token;gid=id;localStorage.setItem(cloudPref('gfile'),id);if(!oauth.google)localStorage.gclient=key
  try{const response=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+gid+'?fields=properties(title),sheets(properties(title))',{headers:{Authorization:'Bearer '+gt}})
  const data=await response.json();if(![cfg,check,courses,ex,...types,'Dashboard','Lịch 7 ngày'].every(n=>data.sheets?.some(s=>s.properties.title===n)))throw Error('Kiểm tra quyền và cấu trúc bản V2.0 trên Google Sheets.')
- file={google:true,name:data.properties.title,webUrl:'https://docs.google.com/spreadsheets/d/'+gid+'/edit'};tab=0;await reload();tab=5;render();tell('Đã đọc lịch thành công. Kiểm tra tệp trước khi bật ghi.')
+ file={google:true,id:gid,name:data.properties.title,webUrl:'https://docs.google.com/spreadsheets/d/'+gid+'/edit'};tab=0;await reload();tab=5;render();tell('Đã đọc lịch thành công. Kiểm tra tệp trước khi bật ghi.')
  }catch(e){file=null;gt='';tab=5;render();tell(e.message,true)}
  }}).requestAccessToken()
 }
