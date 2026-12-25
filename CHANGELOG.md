@@ -1,3 +1,9 @@
+## Sửa build Vercel V8.0.0-alpha.2
+
+- Chạy Ignored Build Step không phụ thuộc thư mục làm việc, giữ quy tắc Preview và production alpha.
+- Khai báo cài theo lockfile và kiểm tra dependencies trước build. Nếu bước cài bị bỏ qua, build thử cài thiếu gói rồi chạy lại các kiểm thử.
+- Hướng dẫn đặt Root Directory là gốc repository và Output Directory là `public`.
+
 ## Tích hợp V8.0.0-alpha.2 trên main
 
 - Hợp nhất mã V8 alpha.2 và quy trình build iOS từ nhánh sửa lỗi. Không đổi nhãn alpha hay công bố bản ổn định.
