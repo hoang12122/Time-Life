@@ -1,3 +1,10 @@
+## Cải thiện bảo mật tài khoản V8.0.0-alpha.2
+
+- Thêm đổi mật khẩu với xác thực mật khẩu cũ, MFA nếu đã bật, và hủy phiên trên thiết bị khác.
+- Giới hạn số lần nhập sai khi xác minh mật khẩu để thiết lập hoặc thay đổi phương thức bảo mật.
+- Thông báo rõ khi MFA chưa sẵn sàng trên máy chủ, không hiển thị nút thiết lập khi thiếu cấu hình.
+- Kiểm thử mô phỏng các phiên, mật khẩu cũ, mã dự phòng một lần, giới hạn thử sai và biểu mẫu. Chưa thay thế kiểm thử trên dịch vụ hoặc thiết bị thật.
+
 ## Cải thiện tài khoản V8.0.0-alpha.2
 
 - Tách màn hình đăng nhập và tạo tài khoản, kiểm tra nhập lại mật khẩu và hiển thị lỗi ngay tại biểu mẫu.

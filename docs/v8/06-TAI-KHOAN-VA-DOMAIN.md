@@ -6,6 +6,7 @@
 
 - Người dùng có thể tạo tài khoản bằng tên đăng nhập và mật khẩu, hoặc dùng Google/Microsoft khi nhà cung cấp đã được cấu hình. Các tài khoản khác nhà cung cấp không được tự ghép theo địa chỉ email.
 - Sau năm lần sai mật khẩu liên tiếp trong cửa sổ 15 phút, tài khoản mật khẩu bị khóa đăng nhập trong năm phút. Đây không thay thế giới hạn theo IP, giám sát tấn công và quy trình khôi phục tài khoản.
+- Có thể đổi mật khẩu ở Hồ sơ → Bảo mật tài khoản. Máy chủ yêu cầu mật khẩu hiện tại, yêu cầu thêm mã Authenticator hoặc mã dự phòng khi đã bật MFA, và đăng xuất các thiết bị khác. Sau năm lần nhập sai mật khẩu hoặc mã trong cửa sổ năm phút, bước xác thực nhạy cảm bị khóa năm phút. Các giới hạn này chưa thay thế bảo vệ theo IP hoặc kiểm thử tải đồng thời trên hạ tầng thật.
 - MFA Authenticator của tài khoản mật khẩu cần biến môi trường máy chủ `NH_TOTP_KEY` là 32 byte ngẫu nhiên, mã hóa hex. Dùng khóa riêng cho Preview, giữ ổn định và sao lưu an toàn; đổi hoặc mất khóa có thể khiến người dùng không xác thực được. Không đưa khóa hoặc mã khôi phục vào mã nguồn, nhật ký hay chat.
 - Tài khoản Microsoft/Google dùng chính sách xác thực và MFA của nhà cung cấp. Nhịp Ngày không tự khẳng định rằng chính sách MFA của doanh nghiệp đã được bật.
 

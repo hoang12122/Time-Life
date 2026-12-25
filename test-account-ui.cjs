@@ -16,8 +16,12 @@ async function server(action,fields={}){
 function storage(){const values=new Map();return new Proxy({getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k),clear:()=>values.clear()},{get:(o,k)=>k in o?o[k]:values.get(k),set:(o,k,v)=>{values.set(k,String(v));return true}})}
 const elements=new Map(),el=k=>{if(!elements.has(k))elements.set(k,{innerHTML:'',textContent:'',hidden:false,style:{},dataset:{},isConnected:true,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){},setAttribute(n,v){this[n]=v},scrollIntoView(){}});return elements.get(k)}
 const loginForm=el('form[data-social="login"]');loginForm.elements={code:{value:'',focus(){this.focused=true}}}
+el('dialog').showModal=function(){this.open=true}
+el('#form').elements={}
+let securityFormData={}
+class TestFormData{*[Symbol.iterator](){yield* Object.entries(securityFormData)}}
 const document={querySelector:el,addEventListener(){},body:el('body'),activeElement:el('body'),hidden:false}
-const context=vm.createContext({console,document,localStorage:storage(),sessionStorage:storage(),location:{origin:'https://test',replace(){}},navigator:{},Date,TextEncoder,crypto:{randomUUID:crypto.randomUUID},structuredClone,AbortSignal,confirm:()=>true,matchMedia:()=>({matches:true}),setInterval:()=>0,clearInterval(){},setTimeout:()=>0,clearTimeout(){},addEventListener(){},fetch:async(url,opts)=>{
+const context=vm.createContext({console,document,FormData:TestFormData,localStorage:storage(),sessionStorage:storage(),location:{origin:'https://test',replace(){}},navigator:{},Date,TextEncoder,crypto:{randomUUID:crypto.randomUUID},structuredClone,AbortSignal,confirm:()=>true,matchMedia:()=>({matches:true}),setInterval:()=>0,clearInterval(){},setTimeout:()=>0,clearTimeout(){},addEventListener(){},fetch:async(url,opts)=>{
  if(networkDown)throw Error('offline')
  const b=JSON.parse(opts.body)
  if(url==='/api/community'){const {action,...fields}=b;return server(action,fields)}
@@ -46,10 +50,26 @@ const run=code=>vm.runInContext(code,context),wait=()=>new Promise(r=>setImmedia
  assert.match(el('#body').innerHTML,/data-op="logout"/)
  const created=requests.find(r=>r.action==='signup')
  assert.equal(created.handle,'ui_test');assert.equal(Object.hasOwn(created,'confirmPass'),false)
+ assert.match(run('securityCard()'),/data-security="changePassword"/)
+ run('social.me.mfaReady=false')
+ assert.match(run('securityCard()'),/chưa sẵn sàng trên máy chủ/)
+ assert.doesNotMatch(run('securityCard()'),/data-security="enroll"/)
+ run('social.me.mfaReady=true')
+ run("secureBox('Đổi mật khẩu','', 'changePassword','Đổi')")
+ securityFormData={pass:'TestPassword123',newPass:'SecondPassword456',confirmPass:'mismatch'}
+ const beforeChange=requests.length
+ await run("form.onsubmit({preventDefault(){}})")
+ assert.equal(requests.length,beforeChange)
+ assert.match(el('#secError').textContent,/chưa khớp/)
+ securityFormData.confirmPass='SecondPassword456'
+ await run("form.onsubmit({preventDefault(){}})")
+ assert.match(el('#form').innerHTML,/Đã đổi mật khẩu/)
+ const changed=requests.find(r=>r.action==='changePassword')
+ assert.equal(Object.hasOwn(changed,'confirmPass'),false)
  await run("act('t0')");await run("act('account')")
  assert.equal(run('page'),'Hồ sơ')
  assert.match(el('#body').innerHTML,/data-op="logout"/)
- const enrollment=(await server('enroll',{pass:'TestPassword123'})).output
+ const enrollment=(await server('enroll',{pass:'SecondPassword456'})).output
  const token=new TOTP({secret:Secret.fromBase32(enrollment.secret),digits:6,period:30}).generate()
  const enabled=(await server('enable',{code:token})).output
  assert.equal(enabled.codes.length,6)
@@ -57,14 +77,14 @@ const run=code=>vm.runInContext(code,context),wait=()=>new Promise(r=>setImmedia
  await run("changeSocial('account-mode',{target:'login'})")
  await run("changeSocial('login',{handle:'ui_test',pass:'WrongPassword123'})")
  assert.match(el('#accountError').textContent,/chưa đúng/)
- await run("changeSocial('login',{handle:'ui_test',pass:'TestPassword123'})")
+ await run("changeSocial('login',{handle:'ui_test',pass:'SecondPassword456'})")
  assert.equal(loginForm.elements.code.focused,true)
  context.testBackup=enabled.codes[0]
- await run("changeSocial('login',{handle:'ui_test',pass:'TestPassword123',code:testBackup})")
+ await run("changeSocial('login',{handle:'ui_test',pass:'SecondPassword456',code:testBackup})")
  assert.ok(run('social.me.twoStep'))
  await run("changeSocial('logout')")
  networkDown=true
- await run("changeSocial('login',{handle:'ui_test',pass:'TestPassword123'})")
+ await run("changeSocial('login',{handle:'ui_test',pass:'SecondPassword456'})")
  assert.match(el('#accountError').textContent,/kiểm tra mạng/i)
  networkDown=false;context.NH_NATIVE=true;context.NH_NATIVE_API=''
  assert.match(run('accountForm()'),/chưa kết nối máy chủ tài khoản/)

@@ -27,6 +27,10 @@ module.exports=async(req,res)=>{
  me.tries=(me.tries||0)+1;if(me.tries>=5)me.lockUntil=now+300000
  await persist();fail(me.tries>=5?'Đã khóa bước xác thực trong 5 phút.':'Mã sai, hết hạn hoặc đã dùng. Hãy chờ mã mới hoặc dùng mã dự phòng.')
  }
+ async function rejectPassword(){
+ me.tries=(me.tries||0)+1;if(me.tries>=5)me.lockUntil=now+300000
+ await persist();fail(me.tries>=5?'Đã khóa bước xác thực trong 5 phút.':'Mật khẩu Nhịp Ngày chưa đúng.')
+ }
  if(a==='signup'||a==='login'){
  const handle=clean(b.handle,32).toLowerCase()
  if(!/^[a-z0-9_]{3,24}$/.test(handle)||typeof b.pass!=='string'||b.pass.length<10||b.pass.length>150)fail('Tên đăng nhập gồm 3–24 chữ không dấu, số hoặc dấu _. Mật khẩu từ 10 đến 150 ký tự.')
@@ -59,18 +63,25 @@ module.exports=async(req,res)=>{
  const token=id()+id();db.sessions=db.sessions.filter(s=>s.until>now&&s.h!==session);sessionRecord={uid:me.id,h:hash(token),until:now+604800000};db.sessions.push(sessionRecord);cookie=token
  }
  if(!me)return res.status(200).json({me:null})
- if(['enroll','enable','disable','renew','cancelEnroll'].includes(a)){
+ if(['enroll','enable','disable','renew','cancelEnroll','changePassword'].includes(a)){
  if(me.subject)fail("Quản lý xác thực hai bước tại nhà cung cấp đăng nhập.")
  const invalidate=()=>{db.sessions=db.sessions.filter(x=>x.uid!==me.id||x.h===session)}
  let out={ok:true}
  if(a==='cancelEnroll'){if(me.enroll?.session===session)delete me.enroll}
  else{
  throttle()
- if(a!=='enable'&&!second.password(me,b.pass))fail('Mật khẩu Nhịp ngày chưa đúng.')
+ if(a!=='enable'&&!second.password(me,b.pass))await rejectPassword()
  if(a==='enroll'){
  if(me.mfa)fail('Tài khoản đã bật xác thực hai bước.')
  if(!/^[0-9a-f]{64}$/.test(process.env.NH_TOTP_KEY||''))fail('Thiết lập xác thực hai bước chưa sẵn sàng. Hãy liên hệ quản trị viên.')
  out=await second.start(me,session,now)
+ }else if(a==='changePassword'){
+ if(typeof b.newPass!=='string'||b.newPass.length<10||b.newPass.length>150)fail('Mật khẩu mới cần từ 10 đến 150 ký tự.')
+ if(b.newPass===b.pass)fail('Mật khẩu mới phải khác mật khẩu hiện tại.')
+ if(me.mfa&&!second.check(me,b.code,now))await rejectCode()
+ const salt=id();me.salt=salt;me.pwd=scryptSync(b.newPass,salt,64).toString('hex')
+ delete me.enroll;delete me.loginFailures;delete me.loginSince;delete me.loginLockedUntil
+ me.tries=0;delete me.lockUntil;invalidate()
  }else{
  if(a==='enable'){
  if(me.mfa||me.enroll?.session!==session||!(me.enroll.until>now))fail('Phiên thiết lập không còn hiệu lực. Vui lòng tạo QR mới.')
@@ -171,6 +182,6 @@ module.exports=async(req,res)=>{
  if(cookie!==undefined)res.setHeader('Set-Cookie','nh='+cookie+'; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age='+(cookie?604800:0))
  if(a==='logout')return res.json({me:null})
  const people=users.filter(u=>u===me||friend(u.id)||me.requests.includes(u.id)||u.requests.includes(uid)||groups.some(g=>g.members.includes(u.id))||u.handle===clean(b.search,24).toLowerCase()).map(u=>({id:u.id,name:u.name,handle:u.handle,bio:u.bio,goal:u.goal,avatar:u.avatar,pending:u.requests.includes(uid),score:(friend(u.id)||u===me)?10*new Set(db.pairs.filter(p=>p.week===week&&p.ids.includes(u.id)).map(p=>p.day)).size:0}))
- res.json({me:{federated:!!me.subject,twoStep:!!me.mfa,remaining:me.mfa?.recovery.length||0,id:uid,provider:me.provider,friends:me.friends,requests:me.requests},people,groups,companies,pairs:db.pairs.filter(p=>p.ids.includes(uid)),posts:db.posts.filter(canRead).slice(0,80).map(p=>{const src=original(p);return {...p,author:find(p.by)?.name,comments:(p.comments||[]).map(c=>({...c,author:find(c.by)?.name})),shared:p.source?{author:find(src.by)?.name,text:src.text}:null,picture:!!src.picture,emoji:Object.values(p.emoji),mine:p.emoji[uid]}}),messages:db.messages.filter(m=>m.by===uid||m.to===uid||groups.some(g=>g.id===m.to)).slice(-300)})
+ res.json({me:{federated:!!me.subject,twoStep:!!me.mfa,mfaReady:/^[0-9a-f]{64}$/.test(process.env.NH_TOTP_KEY||''),remaining:me.mfa?.recovery.length||0,id:uid,provider:me.provider,friends:me.friends,requests:me.requests},people,groups,companies,pairs:db.pairs.filter(p=>p.ids.includes(uid)),posts:db.posts.filter(canRead).slice(0,80).map(p=>{const src=original(p);return {...p,author:find(p.by)?.name,comments:(p.comments||[]).map(c=>({...c,author:find(c.by)?.name})),shared:p.source?{author:find(src.by)?.name,text:src.text}:null,picture:!!src.picture,emoji:Object.values(p.emoji),mine:p.emoji[uid]}}),messages:db.messages.filter(m=>m.by===uid||m.to===uid||groups.some(g=>g.id===m.to)).slice(-300)})
  }catch(e){if(!e.safe)console.error(e.name);res.status(400).json({error:e.safe?e.message:'Dữ liệu đang thay đổi hoặc dịch vụ chưa sẵn sàng. Hãy tải lại.'})}
 }
