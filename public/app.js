@@ -138,7 +138,9 @@ async function act(a){
    const changed=academicDay(d,Coordinator.personal(d,v8Schedule(),demo.subjects,demo.off)).some(x=>x.source!=='base'&&Coordinator.over(x,evening))
    out.textContent=changed?'Ngày này có lịch điều chỉnh hoặc lịch thi; hãy xem chi tiết trước.':demo.off[d]?'Hiện tại: không học, ưu tiên nghỉ ngơi.':'Hiện tại: học theo lịch.'
   }
-  form.elements.date.addEventListener('change',current);current()
+  const clearError=()=>{const error=form.querySelector('#error');if(error)error.textContent=''}
+  form.elements.date.addEventListener('change',()=>{if(form.elements.school)form.elements.school.value='';clearError();current()})
+  form.elements.school?.addEventListener('change',clearError);current()
  }
  return
  }
