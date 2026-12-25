@@ -1,0 +1,147 @@
+name: iOS V8 alpha - package and simulator check
+on:
+  workflow_dispatch:
+  push:
+    branches: ['fix/ios-packaging-alpha2']
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    name: Prepare iOS source bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Fetch the triggering commit
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${#GITHUB_SHA}" in
+            64) algorithm=sha256 ;;
+            40) algorithm=sha1 ;;
+            *) echo "Unexpected commit format"; exit 1 ;;
+          esac
+          git init --quiet --object-format="$algorithm"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          (
+            auth="$(printf '%s' "x-access-token:$GH_READ_TOKEN" | base64 | tr -d '\n')"
+            export GIT_CONFIG_COUNT=1
+            export GIT_CONFIG_KEY_0=http.extraHeader
+            export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+            git -c protocol.version=2 fetch --no-tags --depth=1 origin "$GITHUB_REF"
+          )
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate and generate iOS project
+        run: |
+          set -euo pipefail
+          npm ci
+          npm test
+          cd mobile-v8
+          npm ci
+          npm run prepare:web
+          npx cap add ios
+          npx cap sync ios
+          node ../configure-mobile-v8.cjs
+          node ../test-mobile-v8.cjs
+      - name: Package source for a Mac build
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/ios-source"
+          mkdir -p "$stage"
+          git archive HEAD | tar -xf - -C "$stage"
+          cp -R mobile-v8/ios "$stage/mobile-v8/ios"
+          cd "$stage"
+          zip -qr "$RUNNER_TEMP/NhipNgay-iOS-source.zip" .
+          unzip -t "$RUNNER_TEMP/NhipNgay-iOS-source.zip" >/dev/null
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ios-source-alpha2
+          path: ${{ runner.temp }}/NhipNgay-iOS-source.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  simulator:
+    name: Build unsigned iOS simulator app
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - name: Fetch the triggering commit
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${#GITHUB_SHA}" in
+            64) algorithm=sha256 ;;
+            40) algorithm=sha1 ;;
+            *) echo "Unexpected commit format"; exit 1 ;;
+          esac
+          git init --quiet --object-format="$algorithm"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          (
+            auth="$(printf '%s' "x-access-token:$GH_READ_TOKEN" | base64 | tr -d '\n')"
+            export GIT_CONFIG_COUNT=1
+            export GIT_CONFIG_KEY_0=http.extraHeader
+            export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+            git -c protocol.version=2 fetch --no-tags --depth=1 origin "$GITHUB_REF"
+          )
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Show iOS build tools
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          pod --version
+      - name: Generate project and install iOS dependencies
+        run: |
+          set -euo pipefail
+          npm ci
+          npm test
+          cd mobile-v8
+          npm ci
+          npm run prepare:web
+          npx cap add ios
+          npx cap sync ios
+          node ../configure-mobile-v8.cjs
+          node ../test-mobile-v8.cjs
+          test -f ios/App/Pods/Manifest.lock
+          test -d ios/App/App.xcworkspace
+      - name: Build simulator app
+        run: |
+          set -euo pipefail
+          cd mobile-v8/ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App \
+            -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/ios-derived" \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/ios-build.log"
+          app="$RUNNER_TEMP/ios-derived/Build/Products/Debug-iphonesimulator/App.app"
+          test -d "$app"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/NhipNgay-iOS-simulator.zip"
+      - name: Upload simulator app
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ios-simulator-alpha2
+          path: ${{ runner.temp }}/NhipNgay-iOS-simulator.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ios-build-log-alpha2
+          path: ${{ runner.temp }}/ios-build.log
+          if-no-files-found: ignore
+          retention-days: 14

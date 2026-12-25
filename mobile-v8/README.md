@@ -10,3 +10,11 @@ Khác ứng dụng V7.5.1 chỉ mở web: toàn bộ HTML/CSS/JS, engine và bi�
 6. Kiểm thử cài vật lý theo A13 trước khi tạo AAB ký phát hành / iOS archive TestFlight.
 
 Native projects sinh tái lập bằng CLI pin version và package-lock. Không commit thư mục build, ký số hay bí mật. PC dùng web/PWA cùng engine. Nếu API/phiên không kết nối, không coi ca doanh nghiệp là đã xác minh.
+
+## Kiểm tra lỗi chờ máy macOS
+
+Workflow `iOS V8 alpha - package and simulator check` tạo hai kết quả riêng. `ios-source-alpha2` là mã nguồn và dự án Xcode để tiếp tục trên Mac. `ios-simulator-alpha2` chỉ xuất hiện khi máy macOS đã biên dịch thành công. Bản simulator không cài được lên iPhone. Cả hai không phải IPA đã ký.
+
+Nếu job simulator hiện `Waiting for a runner to pick up this job`, GitHub chưa giao máy macOS. Việc này chưa cho biết Xcode có biên dịch thành công hay không. Xem log sau khi job bắt đầu. Kiểm tra runner, giới hạn sử dụng hoặc thanh toán GitHub khi hàng đợi kéo dài.
+
+Từ gói nguồn, giải nén trên Mac, chạy `npm ci` tại thư mục gốc. Sau đó chạy `npm ci`, `npm run prepare:web` và `npx cap sync ios` tại thư mục `mobile-v8`. Mở `mobile-v8/ios/App/App.xcworkspace` trong Xcode. Chọn trình giả lập để build thử. Để chạy trên iPhone, chọn Apple Development Team của bạn, cấu hình bundle identifier hợp lệ và ký ứng dụng theo yêu cầu Xcode. Không lưu chứng chỉ, mật khẩu hay provisioning profile vào Git.
