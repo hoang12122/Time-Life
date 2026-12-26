@@ -2,6 +2,8 @@ const $=s=>document.querySelector(s),body=$('#body'),msg=$('#msg'),dlg=$('dialog
 let auth,file,tab=0,day=today,week=mon(day),busy=false,mode='',blocks=[],log=[],tasks=[],subjects=[],health=[],status='',metrics=[],view=0,rows=[],demo=LocalState.sample(localStorage.getItem("sample3"));
 const btn=(txt,a,cl='')=>'<button class="'+cl+'" data-a="'+a+'">'+esc(txt)+'</button>',options=(arr,val)=>arr.map(x=>'<option value="'+esc(x)+'" '+(x===val?'selected':'')+'>'+esc(x||'Chưa đánh giá')+'</option>').join(''),save=()=>{localStorage.setItem(sampleKey(),JSON.stringify(demo));queuePersonal()};
 function tell(s,err=false){msg.className=err?'bad':'';msg.textContent=s}
+function clearModalError(){const error=form.querySelector('#error');if(error?.textContent&&msg.textContent===error.textContent)tell('');if(error)error.textContent=''}
+dlg.addEventListener('close',clearModalError)
 async function run(fn){if(busy)return;busy=true;try{await fn()}catch(e){tell(e.message,true);if(dlg.open&&$('#error'))$('#error').textContent=e.message}finally{busy=false}}
 async function graph(path,values){
  const token=await auth.token().catch(()=>{throw Error('Phiên Microsoft đã hết. Vào OneDrive và đăng nhập lại.')});
@@ -138,9 +140,8 @@ async function act(a){
    const changed=academicDay(d,Coordinator.personal(d,v8Schedule(),demo.subjects,demo.off)).some(x=>x.source!=='base'&&Coordinator.over(x,evening))
    out.textContent=changed?'Ngày này có lịch điều chỉnh hoặc lịch thi; hãy xem chi tiết trước.':demo.off[d]?'Hiện tại: không học, ưu tiên nghỉ ngơi.':'Hiện tại: học theo lịch.'
   }
-  const clearError=()=>{const error=form.querySelector('#error');if(error)error.textContent=''}
-  form.elements.date.addEventListener('change',()=>{if(form.elements.school)form.elements.school.value='';clearError();current()})
-  form.elements.school?.addEventListener('change',clearError);current()
+  form.elements.date.addEventListener('change',()=>{if(form.elements.school)form.elements.school.value='';clearModalError();current()})
+  form.elements.school?.addEventListener('change',clearModalError);current()
  }
  return
  }
