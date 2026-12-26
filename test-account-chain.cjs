@@ -13,6 +13,17 @@ async function call(api,user,action,fields={},expected=200){
  return out
 }
 ;(async()=>{
+ const limitPass='FixturePassword123'
+ await call(community,'limit','signup',{handle:'limit',pass:limitPass})
+ await call(community,'limit','logout')
+ for(let i=0;i<5;i++)await call(community,'limit','login',{handle:'limit',pass:'IncorrectPassword123'},400)
+ assert.match((await call(community,'limit','login',{handle:'limit',pass:limitPass},400)).error,/Tạm khóa/)
+ const accountBlob=db.get([...db.keys()].find(k=>k.endsWith('community/v1.json'))),account=JSON.parse(accountBlob.stream)
+ account.users.find(x=>x.handle==='limit').loginLockedUntil=Date.now()-1;accountBlob.stream=JSON.stringify(account)
+ await call(community,'limit','login',{handle:'limit',pass:limitPass})
+ // The successful write replaces the previous blob entry.
+ const latest=JSON.parse(db.get([...db.keys()].find(k=>k.endsWith('community/v1.json'))).stream).users.find(x=>x.handle==='limit')
+ assert.equal(latest.loginFailures,undefined)
  for(const handle of ['owner','director','manager','leader','staff','outsider']){
   const pass=crypto.randomUUID()
   users[handle]=(await call(community,handle,'signup',{handle,pass})).me.id

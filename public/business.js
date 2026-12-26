@@ -85,7 +85,15 @@ function directory(){
  for(const m of org.members.slice().sort((a,b)=>a.role-b.role))h+='<div class="row"><span><b>'+esc(m.name)+'</b> @'+esc(m.handle)+'<br><small>'+roleNames[m.role]+' · '+esc(m.unit)+(m.boss?' · Báo cáo cho '+esc(staffName(m.boss)):'')+(m.active?'':' · Đã tạm dừng')+'</small></span><div>'+(admin&&m.role!==0?(m.active?wb('Phân quyền','transfer',m.id)+wb('Tạm dừng','suspend',m.id):wb('Khôi phục','restore',m.id)):'')+'</div></div>'
  if(admin&&org.invites.length)h+='<h3>Lời mời</h3>'+org.invites.map(i=>'<div class="row"><span>@'+esc(i.handle)+' · '+roleNames[i.role]+' · '+(i.until<Date.now()?'Hết hạn':stamp(i.until))+'</span>'+wb('Thu hồi','revoke',i.id)+'</div>').join('')
  if(admin)h+='<details><summary>Nhật ký quản trị</summary>'+org.audit.slice().reverse().map(a=>'<p>'+stamp(a.at)+' · '+esc(staffName(a.by))+' · '+esc(a.note)+'</p>').join('')+'</details>'
- return h+'</div>'
+ return h+'</div>'+(admin?domainSecurity(): '')
+}
+function domainSecurity(){
+ const s=org.domainSecurity||{},d=s.draft,a=s.active
+ let h='<section class="card"><h2>Domain và Microsoft Entra</h2><p>'+(a?'Đang kiểm soát doanh nghiệp theo domain '+esc(a.domain)+' và tenant đã xác minh.':'Chưa bật kiểm soát domain. Tổ chức vẫn dùng mã mời theo tài khoản.')+'</p><p>Quản trị viên cần quyền thêm bản ghi DNS và tài khoản Microsoft Entra thuộc tenant của doanh nghiệp. Tên miền không tự cấp quyền; mỗi thành viên vẫn cần lời mời.</p>'+wb(a?'Đăng ký domain thay thế':'Đăng ký domain','domainBegin')
+ if(d){
+  h+='<div class="v8alert"><b>Yêu cầu '+(d.verifiedAt?'đã xác minh':'chờ xác minh')+' · '+esc(d.domain)+'</b><p>Thêm bản ghi TXT cho <code>_nhipngay-challenge.'+esc(d.domain)+'</code> với giá trị:</p><code>'+esc(d.challenge)+'</code><p>Hết hạn: '+stamp(d.expires)+'. Domain phải thuộc đúng tenant Microsoft Entra đã nhập.</p><div class="line">'+wb('Kiểm tra DNS và tenant','domainVerify')+(d.verifiedAt?wb('Bật kiểm soát doanh nghiệp','domainEnable','','primary'):'')+'</div></div>'
+ }
+ return h+'<small>Trước khi bật, mọi thành viên đang hoạt động cần đăng nhập Microsoft đúng tenant và domain. Tài khoản mật khẩu và Google không tự ghép với Microsoft; chưa hỗ trợ tự chuyển tài khoản cũ.</small></section>'
 }
 function report(){return reportView('business')}
 function detail(t){
@@ -101,12 +109,13 @@ function detail(t){
 function workDialog(action,target){
  const t=org?.tasks.find(x=>x.id===target),x=staff(target)
  const pick=(name,label,arr,value)=>'<label>'+label+'<select required name="'+name+'">'+opts(arr,value)+'</select></label>'
- let title={classify:'Đổi ưu tiên',create:'Tạo tổ chức',join:'Tham gia bằng mã mời',invite:'Mời thành viên',transfer:'Phân quyền',assign:target?'Chia việc cho cấp dưới':'Giao việc',take:'Nhận việc',update:'Cập nhật tiến độ',submit:'Trình kết quả',approve:'Nghiệm thu',revise:'Yêu cầu bổ sung',move:'Đổi thời hạn',cancel:'Hủy việc',comment:'Trao đổi',suspend:'Tạm dừng quyền truy cập',restore:'Khôi phục thành viên',revoke:'Thu hồi mã mời'}[action]
+ let title={classify:'Đổi ưu tiên',create:'Tạo tổ chức',join:'Tham gia bằng mã mời',domainBegin:'Đăng ký domain doanh nghiệp',invite:'Mời thành viên',transfer:'Phân quyền',assign:target?'Chia việc cho cấp dưới':'Giao việc',take:'Nhận việc',update:'Cập nhật tiến độ',submit:'Trình kết quả',approve:'Nghiệm thu',revise:'Yêu cầu bổ sung',move:'Đổi thời hạn',cancel:'Hủy việc',comment:'Trao đổi',suspend:'Tạm dừng quyền truy cập',restore:'Khôi phục thành viên',revoke:'Thu hồi mã mời'}[action]
  if(!title)return
  const classification=pick('priority','Ưu tiên',W.levels.map((s,i)=>[i,s]),t?.priority||0)+pick('importance','Mức quan trọng',W.weights.map((s,i)=>[i,s]),t?.importance??0)
  let html=''
  if(action==='create')html=input('name','Tên tổ chức','text','','maxlength=80')+'<small>Bạn là quản trị viên đầu tiên. Bạn có thể giao trực tiếp cho cấp dưới hoặc bổ nhiệm giám đốc.</small>'
  else if(action==='join')html=input('code','Mã mời do quản trị viên cung cấp','text','','maxlength=90')
+ else if(action==='domainBegin')html=input('domain','Domain email doanh nghiệp','text','','maxlength=253 placeholder="example.com"')+input('tenant','Directory (tenant) ID của Microsoft Entra','text','','maxlength=36')+'<small>Đây là yêu cầu xác minh, chưa bật hoặc thay đổi quyền truy cập.</small>'
  else if(['invite','transfer'].includes(action)){
  const managers=org.members.filter(m=>m.active&&m.role<4&&m.id!==target)
  html=(x?'<p>'+esc(x.name)+'</p>':input('handle','Tên đăng nhập Nhịp ngày của người nhận','text','','pattern="[a-zA-Z0-9_]{3,24}"'))+input('unit','Phòng ban / Tổ','text',x?.unit||'','maxlength=60')+pick('boss','Quản lý trực tiếp',peopleOpts(managers),x?.boss)+pick('role','Vai trò',roleNames.map((r,i)=>[i,r]).slice(1),x?.role||4)+'<small>Khách chỉ xem thông tin cơ cấu liên quan. Mã mời dùng một lần trong 48 giờ.</small>'
@@ -152,6 +161,10 @@ document.addEventListener('click',e=>{
  else if(a==='projectBoard'){workReset();workPage='Kanban';projectFilter=k}
  else if(['projectCreate','projectUpdate','projectClose','projectLink','reportConfig','reportClose'].includes(a))return projectDialog(a,k)
  else if(['periodXlsx','periodCsv','periodPrint'].includes(a))return periodicExport(a,k)
+ else if(a==='domainVerify'||a==='domainEnable'){
+  if(a==='domainEnable'&&!confirm('Bật kiểm soát domain và Microsoft Entra? Tài khoản không đáp ứng sẽ không truy cập được doanh nghiệp.'))return
+  await workApi(a);render();showToast(a==='domainVerify'?'Đã xác minh domain và tenant':'Đã bật kiểm soát doanh nghiệp');return
+ }
  else if(a==='refresh')return openWork()
  else return workDialog(a,k)
  render()

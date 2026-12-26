@@ -1,3 +1,27 @@
+## Sửa lịch tuần V8.0.0-alpha.2
+
+- Trong lịch cá nhân, ô lịch có điều chỉnh hiển thị khung đang áp dụng; điều chỉnh một phần vẫn hiển thị các phần còn lại theo lịch gốc. Phiên tập trung đã xác nhận và xung đột được thể hiện trong ô tương ứng.
+- Đổi lịch học tối yêu cầu chọn rõ có học hay nghỉ, không còn đảo trạng thái chỉ bằng nút Lưu. Giữ nguyên phiên tập trung và không ghi đè lịch lặp, ngoại lệ hoặc lịch thi đã có.
+- Khi đổi ngày hoặc chọn lại phương án, xóa cảnh báo cũ; việc đổi ngày yêu cầu chọn lại phương án để tránh áp dụng nhầm.
+- Giữ bố cục 7 ngày và đường đọc bảng tính hiện tại. Chưa kiểm thử đồng bộ với tệp thật hoặc thiết bị di động vật lý.
+
+## Cải thiện bảo mật tài khoản V8.0.0-alpha.2
+
+- Thêm đổi mật khẩu với xác thực mật khẩu cũ, MFA nếu đã bật, và hủy phiên trên thiết bị khác.
+- Giới hạn số lần nhập sai khi xác minh mật khẩu để thiết lập hoặc thay đổi phương thức bảo mật.
+- Thông báo rõ khi MFA chưa sẵn sàng trên máy chủ, không hiển thị nút thiết lập khi thiếu cấu hình.
+- Kiểm thử mô phỏng các phiên, mật khẩu cũ, mã dự phòng một lần, giới hạn thử sai và biểu mẫu. Chưa thay thế kiểm thử trên dịch vụ hoặc thiết bị thật.
+
+## Cải thiện tài khoản V8.0.0-alpha.2
+
+- Tách màn hình đăng nhập và tạo tài khoản, kiểm tra nhập lại mật khẩu và hiển thị lỗi ngay tại biểu mẫu.
+- Nút tài khoản mở thẳng hồ sơ và nút đăng xuất sau khi đăng nhập; bản native chưa có API hiển thị rõ trạng thái chưa kết nối.
+- Giới hạn thử sai mật khẩu theo tài khoản; báo rõ khi máy chủ chưa cấu hình khóa MFA.
+- Thêm yêu cầu xác minh domain bằng DNS TXT và đối chiếu tenant Entra, chính sách doanh nghiệp có xác nhận, kiểm tra khi mời/tham gia và truy cập; không tự ghép tài khoản theo email.
+- Tách namespace Preview `preview-v8-auth2/` để phiên bản cũ không truy cập cùng dữ liệu doanh nghiệp đã áp dụng chính sách mới; không tự chuyển dữ liệu thử cũ.
+- Làm mới cache PWA và bổ sung kiểm thử luồng tạo tài khoản, đăng nhập, xác thực hai bước, đăng xuất và mất kết nối với kho giả lập.
+- Google/Microsoft OAuth, DNS/tenant thật, dịch vụ Preview sau khi cấu hình và bản cài Android/iOS vẫn cần kiểm thử thực tế. Tài khoản cũ chưa tự ghép với Microsoft; chưa phát hành production.
+
 ## Sửa build Vercel V8.0.0-alpha.2
 
 - Chạy Ignored Build Step không phụ thuộc thư mục làm việc, giữ quy tắc Preview và production alpha.

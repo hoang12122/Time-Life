@@ -1,4 +1,4 @@
-let social={},page='Bảng tin',room='',query='',storageMode='Microsoft',gt='',gid='',pending=false,avatarDraft
+let social={},page='Bảng tin',room='',query='',storageMode='Microsoft',gt='',gid='',pending=false,avatarDraft,accountMode='login'
 const panes=['Bảng tin','Bạn bè','Ghép cặp','Nhóm','Tin nhắn','Xếp hạng','Hồ sơ'],icons=['❤️','👍','🔥','👏','😂','😮']
 const person=id=>social.people?.find(p=>p.id===id)||{},who=()=>person(social.me?.id),friends=()=>social.me.friends.map(person)
 const photo=p=>p.avatar?'<img class="av" alt="" src="'+esc(p.avatar)+'">':'<i class="av">'+esc(p.name?.[0]?.toUpperCase()||'•')+'</i>'
@@ -8,15 +8,23 @@ const stamp=at=>new Date(at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-di
 const sendForm=(op,html,title)=>'<form data-social="'+op+'">'+html+'<button class="primary">'+title+'</button></form>'
 const words=(hint,max=800)=>'<textarea required name="text" maxlength="'+max+'" placeholder="'+hint+'" aria-label="'+hint+'"></textarea>'
 async function api(action,data={}){
- const r=await fetch('/api/community',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,action,search:data.search??query})})
+ if(window.NH_NATIVE&&!window.NH_NATIVE_API)throw Error('Bản cài đặt này chưa kết nối máy chủ tài khoản. Hãy dùng bản web hoặc chờ bản cài được cấu hình.')
+ let r
+ try{r=await fetch('/api/community',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,action,search:data.search??query})})}catch{throw Error('Không kết nối được máy chủ tài khoản. Hãy kiểm tra mạng và thử lại.')}
  const result=await r.json().catch(()=>({error:'Máy chủ chưa phản hồi.'}))
- if(result.error)throw Error(result.error);if(result.needCode){askCode();return 'needCode'}
+ if(result.error)throw Error(result.error);if(!r.ok)throw Error('Dịch vụ tài khoản chưa sẵn sàng. Hãy thử lại sau.');if(result.needCode){askCode();return 'needCode'}
  const prev=social.me?.id;social=result
  if(prev!==social.me?.id){feedSpace='';lifeAccount();storageMode=social.me?.provider||'Microsoft';room='';query='';page='Bảng tin';if(prev){file=null;gt='';auth=null;sessionStorage.clear();location.replace('/')}}
- $('#account').textContent=social.me?'@'+who().handle:'Đăng nhập'
+ $('#account').textContent=social.me?'Tài khoản':'Đăng nhập'
+ $('#account').setAttribute('aria-label',social.me?'Tài khoản '+who().handle:'Đăng nhập hoặc tạo tài khoản')
+}
+function accountForm(){
+ const creating=accountMode==='signup',mode=(id,title)=>'<button type="button" data-op="account-mode" data-target="'+id+'" aria-pressed="'+(accountMode===id)+'" class="'+(accountMode===id?'active':'')+'">'+title+'</button>'
+ const fields=input('handle','Tên đăng nhập','text','','autocomplete="username" pattern="[a-zA-Z0-9_]{3,24}"')+input('pass','Mật khẩu từ 10 ký tự','password','','minlength=10 maxlength=150 autocomplete="'+(creating?'new-password':'current-password')+'"')+(creating?input('confirmPass','Nhập lại mật khẩu','password','','minlength=10 maxlength=150 autocomplete="new-password"'):'')
+ return '<div class="grid"><section class="card account-card"><h1>Tài khoản Nhịp Ngày</h1><p>Đăng nhập để dùng tài khoản và đồng bộ dữ liệu trên các thiết bị.</p>'+(window.NH_NATIVE&&!window.NH_NATIVE_API?'<p class="v8alert">Bản cài đặt này chưa kết nối máy chủ tài khoản. Hãy dùng bản web hoặc chờ bản cài được cấu hình.</p>':'')+identityPanel()+'<div class="account-modes" role="group" aria-label="Chọn thao tác tài khoản">'+mode('login','Đăng nhập')+mode('signup','Tạo tài khoản')+'</div><form data-social="'+accountMode+'">'+fields+'<p id="accountError" class="bad" role="alert" hidden></p><div class="line"><button type="submit" class="primary" value="'+accountMode+'">'+(creating?'Tạo tài khoản':'Đăng nhập')+'</button></div></form><small>Tên đăng nhập gồm 3–24 ký tự không dấu, số hoặc dấu gạch dưới. Tài khoản này riêng với Google và Microsoft.</small></section><section class="card intro"><h2>Mỗi ngày một chút</h2><p>Quản lý lịch cá nhân, học tập và công việc theo cách phù hợp với bạn.</p><p>Sau khi đăng nhập, chọn Tài khoản để xem hồ sơ, bật xác thực hai bước hoặc đăng xuất.</p></section></div>'
 }
 function community(){
- if(!social.me)return '<div class="grid"><div class="card"><h2>Đăng nhập Nhịp ngày</h2><p>Đăng nhập để kết bạn, ghép cặp và chọn nơi lưu lịch.</p>'+identityPanel()+'<form data-social="login">'+input('handle','Tên đăng nhập','text','','autocomplete="username" pattern="[a-zA-Z0-9_]{3,24}"')+input('pass','Mật khẩu từ 10 ký tự','password','','minlength=10 maxlength=150 autocomplete="current-password"')+'<div class="line"><button class="primary" value="login">Đăng nhập</button><button value="signup">Tạo tài khoản</button></div></form></div><div class="card intro"><h2>Mỗi ngày một chút</h2><p>Hẹn bạn học, cùng hoàn thành công việc và theo dõi tiến độ tuần.</p><p>Tạo tài khoản với tên không dấu, số hoặc dấu gạch dưới. Sau khi đăng nhập, vào Hồ sơ → Thiết lập bằng QR để bật Authenticator. Mã dự phòng không thay thế mật khẩu.</p><small>Tài khoản Nhịp ngày tách biệt với tài khoản Google và Microsoft. Hãy dùng mật khẩu riêng.</small></div></div>'
+ if(!social.me)return accountForm()
  const m=social.me,u=who(),fs=friends()
  let bar='<div class="line">'+face(u)+'<div>'+sb('Làm mới','read')+' '+sb('Đăng xuất','logout')+'</div></div><nav class="sub">'+panes.map(n=>sb(n+(n==='Bạn bè'&&m.requests.length?' ('+m.requests.length+')':''),'pane',n,n===page?'active':'')).join('')+'</nav>'
  let h=''
@@ -45,7 +53,9 @@ function community(){
 function showSocial(){tab=6;render();tell(social.me?'Cộng đồng · '+page:'Tài khoản cá nhân');const t=$('#thread');if(t)t.scrollTop=t.scrollHeight}
 async function changeSocial(op,d={}){
  if(pending)return;pending=true
+ if(['login','signup'].includes(op)){const error=$('#accountError');if(error){error.hidden=true;error.textContent=''}}
  try{
+ if(op==='account-mode'){if(!social.me&&['login','signup'].includes(d.target)){accountMode=d.target;showSocial()}return}
  if(op==='google'||op==='microsoft'){storageMode=op==='google'?'Google':'Microsoft';render();return}
  if(op==='copyUri'){await navigator.clipboard.writeText(setupAddress(storageMode==='Google'));tell('Đã sao chép địa chỉ đăng ký.');return}
  if(op==='glink')return googleLogin()
@@ -61,12 +71,13 @@ async function changeSocial(op,d={}){
  if(op==='message')d.target=room
  if(op==='post'&&d.image?.size)d.image=await feedPhoto(d.image);else delete d.image
  if(op==='profile')d.avatar=avatarDraft
+ if(op==='signup'){if(d.pass!==d.confirmPass)throw Error('Mật khẩu nhập lại chưa khớp.');delete d.confirmPass}
  if(await api(op,d)==='needCode')return
  if(op==='profile'){storageMode=social.me.provider;avatarDraft=undefined}
  if(['login','signup'].includes(op)&&social.me)page='Hồ sơ'
  }
  showSocial();if(op==='profile')tell('Đã lưu hồ sơ. Chọn Lưu trữ để kết nối bảng tính.')
- }catch(e){tell(e.message,true);msg.scrollIntoView()}finally{pending=false}
+ }catch(e){const error=['login','signup'].includes(op)&&$('#accountError');if(error){error.hidden=false;error.textContent=e.message;error.scrollIntoView({block:'nearest'})}else{tell(e.message,true);msg.scrollIntoView()}}finally{pending=false}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-op]');if(b)changeSocial(b.dataset.op,{target:b.dataset.target})})
 document.addEventListener('submit',e=>{const op=e.target.dataset.social;if(!op)return;e.preventDefault();let data=new FormData(e.target),d=Object.fromEntries(data);if(op==='group')d.members=data.getAll('members');changeSocial(e.submitter?.value||op,d)})
