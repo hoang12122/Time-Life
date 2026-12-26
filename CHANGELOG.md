@@ -1,3 +1,8 @@
+## Sửa cập nhật ngày V8.0.0-alpha.2
+
+- Làm mới nhãn ngày khi sang ngày mới, kể cả khi đang xem ngày khác hoặc tệp bảng tính đang ở tuần trước; không tự thay tuần chung trong bảng tính.
+- Kiểm thử chuyển ngày theo giờ Việt Nam với ngày đang xem, ngày đã chọn khác và tệp ở tuần trước. Chưa kiểm thử luồng đồng bộ tệp thật.
+
 ## Sửa lịch tuần V8.0.0-alpha.2
 
 - Trong lịch cá nhân, ô lịch có điều chỉnh hiển thị khung đang áp dụng; điều chỉnh một phần vẫn hiển thị các phần còn lại theo lịch gốc. Phiên tập trung đã xác nhận và xung đột được thể hiện trong ô tương ứng.

@@ -82,7 +82,7 @@ async function openFile(){
 function modal(title,html,fn){form.innerHTML='<h2>'+title+'</h2>'+html+'<p id="error" role="alert" style="color:#982b23"></p><div class="line">'+btn('Hủy','close')+'<button class="primary" type="submit">Lưu</button></div>';form.querySelector('[data-a]').type='button';form.onsubmit=e=>{e.preventDefault();run(async()=>{await fn(Object.fromEntries(new FormData(form)));dlg.close();await reload()})};dlg.showModal()}
 function input(name,label,type='text',value='',extra=''){return '<label>'+label+'<input name="'+name+'" type="'+type+'" value="'+esc(value)+'" required '+extra+'></label>'}
 async function navigate(d){if(file&&tab!==2&&mon(d)!==week){if(!confirm('Thay đổi tuần đang xem trên mọi thiết bị?'))return render();await write(cfg,'C6',[[view]],[[d]])}day=d;await reload()}
-function syncToday(){const next=num(businessDay());if(next===today)return false;const follow=day===today;today=next;if(follow&&(!file||mon(next)===week)){day=next;return true}return false}
+function syncToday(){const next=num(businessDay());if(next===today)return false;const follow=day===today;today=next;if(follow&&(!file||mon(next)===week))day=next;return true}
 async function act(a){
  if(/^t\d{1,2}$/.test(a)||a==='now'||a==='prev'||a==='next'||a.startsWith('date'))syncToday()
  if(a==='account'){tab=6;if(social.me)page='Hồ sơ';return reload()}
