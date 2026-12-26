@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 const store=new Map(),localStorage=new Proxy({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)},{get:(o,k)=>k in o?o[k]:store.get(k),set:(o,k,v)=>{store.set(k,String(v));return true}})
 const elements=new Map(),el=k=>{if(!elements.has(k))elements.set(k,{innerHTML:'',textContent:'',hidden:false,style:{},dataset:{},isConnected:true,querySelector:()=>null,addEventListener(){},setAttribute(){}});return elements.get(k)}
 const handlers={},document={querySelector:el,addEventListener:(n,f)=>(handlers[n]??=[]).push(f),body:el('body'),activeElement:el('body'),hidden:false}
-const remote=new Map(),context=vm.createContext({console,document,localStorage,sessionStorage:localStorage,location:{origin:'https://mock'},navigator:{},Date,TextEncoder,crypto:{randomUUID},structuredClone,AbortSignal,confirm:()=>true,matchMedia:()=>({matches:true}),setInterval:()=>0,clearInterval(){},setTimeout:()=>0,clearTimeout(){},addEventListener(){},fetch:async(url,opts)=>{
+const remote=new Map(),intervals=[],context=vm.createContext({console,document,localStorage,sessionStorage:localStorage,location:{origin:'https://mock'},navigator:{},Date,TextEncoder,crypto:{randomUUID},structuredClone,AbortSignal,confirm:()=>true,matchMedia:()=>({matches:true}),setInterval:(fn,ms)=>{intervals.push({fn,ms});return intervals.length},clearInterval(){},setTimeout:()=>0,clearTimeout(){},addEventListener(){},fetch:async(url,opts)=>{
  const b=JSON.parse(opts.body)
  if(url==='/api/community')return {ok:true,json:async()=>({me:null})}
  if(url==='/api/work'){
@@ -124,5 +124,39 @@ const run=code=>vm.runInContext(code,context),wait=()=>new Promise(r=>setImmedia
  run("lifeSet('schedule8',Coordinator.validate({...Coordinator.empty(),exceptions:[{id:'existing',day,start:1140,end:1200,kind:'study',title:'Việc đã chọn'}]}))")
  await assert.rejects(run("calendarDialog.fn({date:'2027-02-08',school:'rest'})"),/đã có lịch/)
  run('modal=oldModal')
+ // Qua 00:00 giờ Việt Nam: cập nhật ngày thực mà vẫn giữ ngày người dùng đã chọn.
+ const guideTick=intervals.find(x=>x.fn.name==='guideTick'&&x.ms===30000)?.fn
+ assert.ok(guideTick,'Không tìm thấy bộ cập nhật ngày định kỳ')
+ const realNow=Date.now
+ try{
+  run("file=null;tab=0;today=num('2027-02-08');day=today+1;week=mon(day);Date.now=()=>Date.parse('2027-02-08T16:59:59Z')")
+  await run('reload()')
+  assert.match(el('#body').innerHTML,/Về hôm nay/)
+  run("Date.now=()=>Date.parse('2027-02-08T17:00:01Z')")
+  await guideTick()
+  assert.equal(run('day'),run('today'))
+  assert.match(el('#body').innerHTML,/Hôm nay/)
+  assert.match(el('#body').innerHTML,/value="2027-02-09"/)
+  assert.doesNotMatch(el('#body').innerHTML,/Về hôm nay/)
+  assert.equal(run('syncToday()'),false)
+
+  run("today=num('2027-02-08');day=today;week=mon(day)")
+  await guideTick()
+  assert.equal(run('fmt(day)'),'2027-02-09')
+  assert.match(el('#body').innerHTML,/value="2027-02-09"/)
+
+  run("today=num('2027-02-08');day=today+2;week=mon(day)")
+  await guideTick()
+  assert.equal(run('fmt(today)'),'2027-02-09')
+  assert.equal(run('fmt(day)'),'2027-02-10')
+  assert.match(el('#body').innerHTML,/Về hôm nay/)
+
+  // Không thay tuần chung trong bảng tính khi sang tuần mới.
+  run("file={id:'test',google:true};today=num('2027-02-07');day=today;week=mon(day);Date.now=()=>Date.parse('2027-02-07T17:00:01Z')")
+  assert.equal(run('syncToday()'),true)
+  assert.equal(run('fmt(today)'),'2027-02-08')
+  assert.equal(run('fmt(day)'),'2027-02-07')
+  assert.equal(run('fmt(week)'),'2027-02-01')
+ }finally{Date.now=realNow;run('file=null')}
  console.log('PASS UI shell: navigation, account isolation, sync upload/download/conflict backup, 14-day planner, OKR, projects, Kanban, periodic reports')
 })().catch(e=>{console.error(e);process.exit(1)})
