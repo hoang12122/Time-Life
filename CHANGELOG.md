@@ -1,3 +1,10 @@
+## Sửa lịch tuần V8.0.0-alpha.2
+
+- Trong lịch cá nhân, ô lịch có điều chỉnh hiển thị khung đang áp dụng; điều chỉnh một phần vẫn hiển thị các phần còn lại theo lịch gốc. Phiên tập trung đã xác nhận và xung đột được thể hiện trong ô tương ứng.
+- Đổi lịch học tối yêu cầu chọn rõ có học hay nghỉ, không còn đảo trạng thái chỉ bằng nút Lưu. Giữ nguyên phiên tập trung và không ghi đè lịch lặp, ngoại lệ hoặc lịch thi đã có.
+- Khi đổi ngày hoặc chọn lại phương án, xóa cảnh báo cũ; việc đổi ngày yêu cầu chọn lại phương án để tránh áp dụng nhầm.
+- Giữ bố cục 7 ngày và đường đọc bảng tính hiện tại. Chưa kiểm thử đồng bộ với tệp thật hoặc thiết bị di động vật lý.
+
 ## Cải thiện bảo mật tài khoản V8.0.0-alpha.2
 
 - Thêm đổi mật khẩu với xác thực mật khẩu cũ, MFA nếu đã bật, và hủy phiên trên thiết bị khác.

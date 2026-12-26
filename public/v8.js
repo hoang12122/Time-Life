@@ -59,10 +59,26 @@ document.addEventListener('click',e=>{
  })
 })
 
-function v8WeekChanges(d,b){
- const raw=String(b.label).split('\n')[0],m=raw.match(/(\d\d:\d\d)\s*[–-]\s*(\d\d:\d\d)/)
- if(!m)return ''
+function v8WeekTimeline(d){
+ const entries=planEntries(),useOff=!!demo.off[d]&&entries.some(e=>e.day===d&&e.state==='planned'&&e.start>=1140&&e.start<1290)
+ const personal=academicDay(d,Coordinator.personal(d,v8Schedule(),demo.subjects,demo.off,useOff))
+ return Coordinator.merge(d,personal,[],entries)
+}
+function v8WeekCell(d,b,timeline){
+ const original={html:esc(b.label),color:b.color},lines=String(b.label).split('\n'),m=lines[0].match(/(\d\d:\d\d)\s*[–-]\s*(\d\d:\d\d)/)
+ if(!m)return original
  const hm=t=>t.split(':').reduce((a,x)=>a*60+Number(x),0),start=hm(m[1]),end=hm(m[2])||1440
- const rows=academicDay(d,Coordinator.personal(d,v8Schedule(),demo.subjects,demo.off)).filter(x=>x.source!=='base'&&x.start<Coordinator.abs(d,end<start?1440:end)&&x.end>Coordinator.abs(d,start))
- return rows.map(x=>'<div class="v8weekchange"><small>Điều chỉnh</small> '+esc(bridgeRange(x,d))+' · '+esc(x.title)+'</div>').join('')
+ const from=Coordinator.abs(d,start),to=Coordinator.abs(d,end<=start?1440:end)
+ const rows=timeline.filter(x=>x.start<to&&x.end>from)
+ if(!rows.some(x=>x.focus.length||x.own.some(o=>o.source!=='base')))return original
+ const originalTitle=lines.slice(1).join(' ').trim(),parts=[]
+ for(const x of rows){
+  const changed=x.own.some(o=>o.source!=='base'),focus=x.focus.length>0,base=originalTitle||x.title
+  const titles=x.conflict?[...x.own.map(o=>o.source==='base'?base:o.title),...x.focus.map(o=>o.title)]:[focus||changed?x.title:base]
+  const part={start:Math.max(x.start,from),end:Math.min(x.end,to),title:[...new Set(titles)].join(' / '),kind:x.kind,tag:x.conflict?'Trùng lịch':focus?'Phiên đã xác nhận':changed?'Điều chỉnh':'Theo lịch'}
+  const last=parts.at(-1)
+  if(last&&last.end===part.start&&last.title===part.title&&last.tag===part.tag&&last.kind===part.kind)last.end=part.end
+  else parts.push(part)
+ }
+ return {color:parts.length===1&&!parts[0].tag.startsWith('Trùng')?v8Tint[parts[0].kind]||b.color:'#fff8e8',html:'<div class="v8week-current"><small>Lịch đang áp dụng</small>'+parts.map(p=>'<div class="v8week-part'+(p.tag==='Trùng lịch'?' conflict':'')+'"><time>'+esc(bridgeRange(p,d))+'</time><b>'+esc(p.title)+'</b><small>'+esc(p.tag)+'</small></div>').join('')+'</div>'}
 }
